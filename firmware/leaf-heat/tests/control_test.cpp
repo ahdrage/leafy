@@ -59,7 +59,8 @@ test("reporting flags tell a refused request from one whose frames failed, and a
  fail_at=n+3;c.tick(1100);c.tick(1200);CHECK(c.busy());c.tick(1300);            // Third climate frame fails.
  CHECK(!c.busy()&&c.aborted());CHECK(c.heating_requested());
  fail_at=0;CHECK(c.request(false,2000,true,false));CHECK(!c.aborted());
- for(int i=1;i<=24;i++)c.tick(2000+i*100);CHECK(!c.aborted()&&!c.heating_requested());
+ for(int i=1;i<=24;i++){c.tick(2000+i*100);}
+ CHECK(!c.aborted()&&!c.heating_requested());
  CHECK(c.request(true,10000,true,true));c.tick(12000);CHECK(!c.busy()&&c.aborted()); // Missed deadline.
 });
 test("restart with an unconfirmed heat request: shown as standing, one Off when the short timer runs out",[]{
