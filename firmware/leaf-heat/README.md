@@ -8,6 +8,8 @@ Use the current source tree for the November firmware. Older firmware ZIPs are h
 
 For a fresh portable setup, see [the build guide](../../docs/BUILD-GUIDE.md). The commands below also document the original local tool layout.
 
+The same sources also build the **Rev H 4G board** (`-e leaf_rev_h`). That build has never run on hardware; see [Rev H.4](#rev-h4-4g-board-supply-rules-shutdown-and-lte--12-december-2026). Plain `pio run` still means Rev G.
+
 ## Configure, build and flash
 
 1. Copy `include/settings.example.hpp` to `include/settings.hpp`. Enter the home's 2.4 GHz Wi-Fi SSID/password and a separate control key of at least 12 characters. Keep this local file private. The control key is entered on the web page and is not embedded in its HTML. Credentials are stored in the firmware image, so keep configured binaries private too.
@@ -23,6 +25,161 @@ For a fresh portable setup, see [the build guide](../../docs/BUILD-GUIDE.md). Th
 5. Hold BOOT, press/release RESET, release BOOT. Run `pio run -d firmware/leaf-heat -t upload --upload-port /dev/cu.YOUR_ADAPTER` using the same `PLATFORMIO_CORE_DIR` and executable as above. Choose the actual adapter port, not a guessed one. The build generates the correct bootloader/partition/application offsets; do not flash the application alone at address zero.
 6. Read the 115200-baud serial log for the IP address. Reserve that IP in the router and bookmark `http://ADDRESS/`. Hostname is `leaf-heat`, but `.local` discovery is not implemented. Both phone/computer and car must be on the same LAN without guest/client isolation. The page has no cloud or Internet dependencies.
 7. Only after the wiring, TCU and bench CAN checks in the hardware guide pass, explicitly enable CAN writing, rebuild and flash. Test beside the car before relying on remote heating.
+
+## Relay mode
+
+Set `LEAF_RELAY_URL` in private `include/settings.hpp` to the server's HTTPS address, for example `"https://your-app.up.railway.app"` (no trailing slash). The board then connects out to the [Leafy server in relay mode](../../server/README.md#cloud-hosting-on-railway-relay-mode), so the iPhone app works away from home. The local web page keeps working unchanged.
+
+- `LEAF_CONTROL_KEY` must be at least 32 characters and match the server's `LEAFY_DEVICE_KEY`; otherwise the relay stays off and the log says so.
+- The board holds one HTTPS request open for up to 25 s at a time. Commands from the server go through the same `submit()` checks and one-slot queue as `/api/on` and `/api/off`. A command is never run twice.
+- When a poll fails, the board waits 5 s, doubling to at most 60 s.
+- With the HTTPS client the image is about 1.1 MB, so the project now uses ESP-IDF's `partitions_singleapp_large.csv` (1.5 MB app). **Flash the full build** with `-t upload`, which writes bootloader, partition table and app. Flashing only the app at the old offsets will not boot.
+- **Not yet measured:** current draw with the relay running, and behaviour on the real router. The open TLS connection and a request every 25 s add some load to the 4–9 mA observed before. See [what to measure](#parked-consumption-with-the-relay-what-to-measure).
+
+### Changes of 12 December 2026 (not flashed, not tested on the board)
+
+These follow points 10–13 of the H.3 engineering review. They pass the host checks and compile; none of it has run on the board or in the car.
+
+**One expiry for a relayed On.** The server gives an On 10 s from the tap on the phone and sends two figures with it: `ttlMs`, the time the On had left when the server handed it out, and `heldMs`, how long the server had held the poll by then. The board has no clock it can trust, but it knows how long its own poll took. Whatever part of that the hold does not explain may have passed after the hand-out, so the board takes all of it off the time left, plus one sixteenth of the poll time because its clock can run slow in light sleep (`leaf::relay_on_budget_ms` in `include/control.hpp`). If nothing is left, if the figures do not add up, or if the server sent no expiry at all, the On is refused with 409 (`reason` `expired` or `no_expiry`) and never queued. An admitted On may wait in the one-slot queue for what is left of its time, at most one second as before. Off is never checked this way.
+
+The margin costs time on a long poll: an On that arrives at the end of a 24 s hold loses about 1.5 s of its 10 s to the clock allowance.
+
+**Order of updates.** A server from before 12 December 2026 sends no `ttlMs`, and this firmware then refuses every relayed On (Off and the local web page still work). Deploy the server first, then flash the board. The reverse combination is safe as well: the new server works with the earlier firmware, which ignores the new fields.
+
+**A second On does not restart the timer by accident.** A relayed On while a heat request is active is refused with 409 (`reason` `already_requested`) unless the command says `extend: true`. The local bridge can ask for the same check with the header `X-Leaf-Only-If-Idle: 1` on `/api/on`; the refusal then carries `X-Leaf-Reason: already_requested`. The board's own web page sends no such header: its On is always a deliberate tap on a page that shows the live state.
+
+**The answer says what happened to the request.** The relay used to answer 100 ms after queuing, before the control task had looked at the request. It now waits until the control task has taken it (up to 200 ms) and answers:
+
+| Answer | Meaning |
+| --- | --- |
+| 202 | The first frames went out and the sequence is running |
+| 409, `expired` | The On waited past its time inside the board. Nothing was sent |
+| 409, `not_started` | Low or unknown voltage, or a sequence was running. Nothing was sent |
+| 409, `already_requested` | Heat was already requested and `extend` was not set. Nothing was sent |
+| 409, `no_expiry` | The server sent no expiry. Nothing was sent |
+| 500, `send_failed` | The first frames could not be sent. For On the local Off timer runs all the same, so the server reports the outcome as unknown |
+| 403 | CAN is locked |
+
+**Status.** `/api/v1/status` (and so every poll) has a new field `autoOffSeconds`: seconds until the local timer asks the car for Off, `-1` with no timer, `0` when the timer has run out and the heat request still stands. A sequence that stops before its end (a frame was not sent, or a deadline was missed) now sets `lastCommandError` to 268 (`ESP_ERR_NOT_FINISHED`) until the next request; before, it left no trace. 259 and 263 keep their meanings (could not start or first frames failed; On waited too long in the queue).
+
+**Connection reuse.** The server now leaves the board's connection open between requests. `keep_alive_enable` in the HTTP client only turns on TCP keep-alive probes; with the earlier server, which closed after every reply, each poll made a new TLS connection. A reused connection can be closed by the server or a proxy without notice, which only shows when the next request fails. The relay therefore repeats a failed poll or result once on a new connection before it backs off. Repeating is safe: the server hands a command out at most once and takes a result at most once. The log prints `Relay: connection N after M requests` each time a connection is opened, which is the count of TLS handshakes.
+
+### Parked consumption with the relay: what to measure
+
+Nothing below has been measured. The 4–9 mA figure is from before the relay.
+
+1. Current into J1 at 12 V over a full day with the relay running: average, and the size and length of the peaks. A shunt and logger that resolve 1 ms peaks, or a coulomb counter for the average.
+2. The same with a weak Wi-Fi signal, and through a router outage and a server outage (the board then retries every 5 to 60 s).
+3. TLS handshakes per hour from the `Relay: connection N after M requests` log lines, with the 12 December server. Expected: a few per day if Railway's proxy keeps the connection open, about 144 per hour if it does not. This decides whether connection reuse works in practice.
+4. Bytes per day on the wire (router counters or a capture), for the later 4G data plan.
+5. The same day with a longer poll hold on the server (`pollHoldMs`, for example 50 s instead of 25 s) at the same command latency, to see what the idle interval costs. The hold must stay below the board's 40 s HTTP timeout unless that is raised too, and below any proxy idle limit.
+
+## Rev H.4 (4G board): supply rules, shutdown and LTE — 12 December 2026
+
+**Not flashed and not run on any board.** There is no Rev H board yet. Everything in this section passes the host checks and compiles for both boards; none of it has met a modem, a SIM or a car. It follows points 07–09 of the H.3 engineering review.
+
+One source tree builds both boards. `pio run` without `-e` still builds and uploads **Rev G only** (`default_envs` in `platformio.ini`). Rev H is built with:
+
+```sh
+PLATFORMIO_CORE_DIR="$PWD/tools/platformio" tools/firmware-venv/bin/pio run -d firmware/leaf-heat -e leaf_rev_h
+```
+
+A Rev H image must not be flashed to a Rev G board: it drives GPIO7, 18 and 19 as outputs. The firmware cannot tell the boards apart.
+
+The Rev H build sets `LEAF_BOARD_REV_H=1` and reads `sdkconfig.rev_h.defaults` after `sdkconfig.defaults`. That file takes the console off the USB-Serial-JTAG block (`CONFIG_ESP_CONSOLE_SECONDARY_NONE`), switches the block off, and adds PPP. The Rev G configuration is unchanged.
+
+| GPIO | Rev H use | In the firmware |
+| --- | --- | --- |
+| 0 | BAT_SENSE | ADC1 channel 0, 6 dB, as on Rev G |
+| 1 | CAN_STB | as on Rev G |
+| 2 | MODEM_DTR (strap, 10k pull-up) | input, not driven: modem sleep is not used |
+| 3 | sense node: multiplexer status + modem 1.8 V | ADC1 channel 3, 12 dB |
+| 4 / 5 | CAN_TX / CAN_RX | as on Rev G |
+| 6 / 10 | MODEM_TX / MODEM_RX | UART1, 115200 8N1, no flow control, crystal clock |
+| 7 | STATUS_LED | output, held low (not used yet) |
+| 8 | MODEM_RI (strap, 10k pull-up) | input, not read |
+| 18 | MODEM_PWRKEY | output; high pulls PWRKEY low |
+| 19 | MODEM_PWR_EN | output; high = modem supply on (also the reset state) |
+| 20 / 21 | UART0 to the USB bridge | console |
+
+### Where the power comes from (point 07)
+
+The firmware never concludes anything about the supply from a low 12 V reading. There is no automatic bench mode.
+
+- **Rev H** reads the source from GPIO3 only (`leaf::decode_sense` in `include/supply.hpp`). Nominal levels: 0.00 V USB / modem off, 0.62 V car / modem off, 1.48 V USB / modem on, 2.06 V car / modem on; the limits between them are 0.31, 1.05 and 1.77 V. A failed conversion or a reading above 2.4 V is "unknown". A state counts after three readings in a row agree.
+- **On USB power, or with the source unknown, Heat on is refused** with 409 and `reason` `usb_power` or `supply_unknown`, before anything is queued. On the car supply the 12 V limit applies as before.
+- **Off is not locked on USB.** If both supplies are connected and the car supply collapses, the board runs on from USB and must still be able to send the Off it owes. User Off, the 15-minute timer and the low-voltage Off all go out whatever the source is.
+- **LTE runs on the car supply only.** On USB the modem is switched off in order and stays off, unless the build sets `LEAF_LTE_ON_USB true` for a port known to deliver enough current.
+- **Rev G** has nothing to read. Its source is reported as `not_indicated`, and the 12 V limit alone decides, as before.
+- **The 12 V reading is "valid" or not.** A failed conversion, missing calibration or a reading below `LEAF_VPWR_VALID_MIN` (9 V) is not a car battery. It blocks On, and it is reported as `batteryValid: false` instead of looking like a low voltage. A failed conversion never triggers the fast shutdown below; it takes the ten-second path.
+- **`LEAF_BENCH_MODE true`** is the only bench mode: a label in the status (`supplySource: "bench"`). The build fails if it is combined with CAN writes.
+
+New status fields in `/api/v1/status` (schema version still 1, every earlier field unchanged): `batteryValid`, `supplySource` (`car`, `usb`, `unknown`, `bench`, `not_indicated`), `uncertainAfterRestart`, `lte` (the modem sequence's state; `none` on Rev G). The text status has the same four facts as new lines at the end. The server passes them on since API 1.2.0 (`supply.source`, `supply.batteryValid`, `uncertainAfterRestart`, `lte`), and the app has its own text for the refusal reasons `usb_power`, `supply_unknown` and `bench_mode`. The app does not show the supply source anywhere else yet.
+
+### Shutdown when the supply goes (point 08)
+
+The Rev H supervisor cuts the regulator about 1.3 s after VPWR falls below about 11.67 V. The earlier rule (Off after ten seconds below `LEAF_MIN_HEAT_VPWR`) could not finish in that time.
+
+- While a heat request stands or a sequence runs, the 12 V input is now read **ten times a second** instead of once (once a second when parked, as before).
+- `LEAF_SHUTDOWN_VPWR` (11.95 V on Rev H, 0 = off on Rev G): three readings in a row below it start the shutdown at once. An Off goes out if heat is requested, once per low-voltage episode, and the modem is told to switch off in order (PPP closed, 3 s PWRKEY pulse, wait for the 1.8 V output to drop, then the supply off). The log says whether the modem's switch-off was confirmed. The state is released when the reading is 0.15 V above the level again.
+- The ten-second rule stays for the range between the two levels. The supervisor stays as it is: it protects the 12 V battery even if the firmware hangs.
+- **What firmware cannot do:** an Off takes 2.4 s on the bus and starts 0.2–0.3 s after the level is crossed. It only completes if VPWR takes about 1.4 s or more to fall from 11.95 V to 11.67 V. A sudden loss (fuse, connector) leaves no time for either the Off or the modem. That needs hold-up energy in the hardware.
+- **The heat mark.** One byte in flash (NVS `leaf` / `heat`) is written before the first frame of an On and cleared when an Off sequence has been sent in full. If it cannot be written, the On is refused (`lastCommandError` carries the flash error) and nothing is sent. Two flash writes per heating session.
+- **After a restart with the mark set** the status says `uncertainAfterRestart: true` and shows the heat request as standing. When the 12 V reading is valid and CAN writes are enabled, the board makes the one Off attempt the lost timer owed, three seconds later. Sent in full, it clears the mark. If it cannot be sent, the request stays marked as uncertain and nothing is repeated; an Off from the user settles it. With CAN locked or no valid reading, nothing is sent and the flag stays. Nothing here makes an On easier: a restart never sends On, and an On still needs every earlier check plus the supply source and the flash write.
+
+### LTE (point 09)
+
+`include/modem.hpp` holds the whole power and attach sequence as plain logic with five port functions; `tests/modem_test.cpp` runs it against a scripted stand-in. `src/main.cpp` only wires it to GPIO, UART1 and PPP.
+
+1. Out of reset the modem supply is on. If the 1.8 V output says the modem is off: 200 ms PWRKEY pulse, wait up to 20 s for 1.8 V (8 s blind if the reading is not available), then `AT` once a second for up to 20 s.
+2. If the modem is on or the reading is unknown: `AT` three times. No answer: `+++` with 1.2 s of silence on each side (a modem left in data mode by a restart of the MCU), `AT` three times again. Still silent: the on-pulse if the 1.8 V output does not show a running modem, otherwise the failure `mute`.
+3. `ATE0`; after an escape also `ATH` (skipped if refused); `AT+CGDCONT=1,"IP","<APN>"` when `LEAF_LTE_APN` is set.
+4. `AT+CPIN?` until `READY` (20 s), `AT+CEREG?` every 2 s until registered at home or roaming (3 min).
+5. `ATD*99#`, `CONNECT`, then PPP over the same UART through esp-netif (lwIP PPP, IPv4 only, PAP when `LEAF_LTE_USER` is set). An IP address within 30 s makes the link `online`.
+6. Any failure closes PPP, waits for it to end, and backs off 5 s, doubling to 5 min. Every third failure in a row is a full power cycle. The modem supply is switched on at most four times in any hour. Two stable minutes online clear the failure count.
+
+The relay client runs when either Wi-Fi or LTE has an address. Wi-Fi is unchanged and is preferred as the route when both are up. The local web page is for the home network: a connection that arrives on the mobile address is closed at once.
+
+ESP-IDF 5.5 as packaged here has lwIP PPP and esp-netif's PPP interface, which is what this uses. Espressif's `esp_modem` component is not in the framework (it is a separately downloaded component) and is not used.
+
+**Deliberately left out:** modem sleep (`AT+CSCLK`, DTR) and MCU light sleep while the modem is powered. The firmware holds a no-light-sleep lock from the moment the modem supply is on, because light sleep stops the UART. Parked consumption with LTE is therefore unmeasured and certainly higher than Rev G's.
+
+### New settings
+
+All have defaults in `src/main.cpp`, so a `settings.hpp` from before this change still compiles.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `LEAF_BENCH_MODE` | `false` | Status label only; needs CAN writes locked |
+| `LEAF_VPWR_VALID_MIN` | `9.0f` | Below this the 12 V reading is not a car battery |
+| `LEAF_SHUTDOWN_VPWR` | `11.95f` on H, `0` on G | Fast-shutdown level; must not exceed `LEAF_MIN_HEAT_VPWR` (the build says so) |
+| `LEAF_LTE_APN`, `LEAF_LTE_USER`, `LEAF_LTE_PASSWORD` | `""` | Data APN and optional PAP login |
+| `LEAF_LTE_ON_USB` | `false` | Allow the modem on USB power |
+
+A unit calibrated with `LEAF_MIN_HEAT_VPWR 11.9f` (the tested Rev G unit) needs a matching `LEAF_SHUTDOWN_VPWR` below it before the Rev H build accepts the pair.
+
+### Not verified on hardware
+
+Nothing in this list has been tried. Each point needs the first Rev H board; the items marked *car* need the car as well.
+
+1. **GPIO18 and GPIO19 as plain GPIOs.** That the USB-Serial-JTAG pads are released, that the modem supply stays on through a reset and a flash, and that PWRKEY sees no pulse at start-up. Check with a scope from power-on.
+2. **The four sense levels on GPIO3**, measured in each state, and what the node does while the modem or the multiplexer switches. The limits (0.31 / 1.05 / 1.77 V) are from nominal values.
+3. **PWRKEY pulse lengths** (200 ms on, 3 s off, against the module's stated 50 ms and 2.5 s), the time from the on-pulse to 1.8 V and to the first `OK`, and the time from the off-pulse to 1.8 V gone.
+4. **Every AT command** on the SIM7670G: `ATE0`, `AT+CPIN?`, `AT+CEREG?` (the network may need `CGREG` or `CREG` instead), `AT+CGDCONT`, `ATD*99#`, the `+++` escape with its guard time, and whether `ATH` ends a data call. The strings follow common SIMCom usage; the manuals below were not read for this change.
+5. **PPP with the module:** LCP and IPCP, PAP, DNS servers from the network, TLS to the relay, and whether the module answers LCP echo (sent every 30 s; four misses end the link, which would then drop every two minutes).
+6. **Recovery:** MCU reset while the modem is in data mode, SIM missing, no coverage, modem hang, and the power-cycle limit.
+7. **Flash timing:** how long the heat-mark write delays the first frame of an On, and that a write never falls inside a CAN sequence.
+8. **The shutdown level** (*car*): whether 11.95 V for 0.3 s is ever crossed in normal use (heater start, DC-DC switching off). A false trigger sends an Off and drops LTE. Watch VPWR during several heating sessions before relying on it.
+9. **A real supply collapse** (*car* or bench supply ramp): whether the Off and the modem switch-off finish before the supervisor cuts.
+10. **Restart with the mark set** (*car*): that the one Off after power returns does what the timer's Off does.
+11. **Consumption** with the modem registered and idle, online with the relay polling, and switched off (including what UART1's receive line does while the modem has no supply). Decide on modem sleep from that.
+12. **The local web page from the mobile side:** that a connection to the mobile address is refused.
+13. **Wi-Fi and LTE together:** which route and which DNS servers are used, and what happens when one of them drops.
+
+SIMCom documents for this module family, to check points 3 and 4 against:
+[SIM767XX Series AT Command Manual V1.01](https://files.waveshare.com/wiki/ESP32-S3-SIM7670G-4G/SIM767XX_Series_AT_Command_Manual_V1.01.pdf),
+[SIM7672X Series Hardware Design V1.01](https://files.waveshare.com/wiki/ESP32-S3-SIM7670G-4G/SIM7672X_Series_Hardware_Design_V1.01.pdf),
+[SIM7672X / SIM7652X Sleep Mode Application Note V1.00](https://www.waveshare.net/w/upload/2/29/SIM7672X_SIM7652X_Series_Sleep_Mode_Application_Note_V1.00.pdf).
 
 ## Behavior and limits
 
@@ -45,7 +202,7 @@ and rebuild/flash after the diagnostic. Do not enable CAN writes merely because
 receive counters increase.
 
 The host runner checks six receive-only behaviours against SDK doubles using
-the actual extracted listener functions, as part of the current 48-check suite.
+the actual extracted listener functions, as part of the current 108-check suite.
 
 The web page requires the configured key on every control request. **Save key for
 this tab** validates it using the read-only `/api/auth` endpoint, then stores it
@@ -60,7 +217,7 @@ body and expose no CORS permission. HTTP is unencrypted: use only the trusted
 home LAN, with no port forwarding. This is not an Internet-facing service.
 
 The host runner now also runs three HTTP-auth checks and seven browser-script
-checks (48 checks total). Browser-script checks use Node.js to execute the
+checks (108 checks total). Browser-script checks use Node.js to execute the
 actual embedded JavaScript against mocked DOM, storage and HTTP boundaries.
 
 Run `node firmware/leaf-heat/tests/web_buttons_browser_test.cjs` from the repo
@@ -74,7 +231,7 @@ On wakes the 2013–2015 EV-CAN profile, sends 24 climate requests 100 ms apart 
 
 Transmissions use normal CAN arbitration/retries and require a bus acknowledgement. Each frame has a **40 ms transmit-result wait**; on timeout or a terminal error the firmware puts the transceiver in standby and stops/uninstalls the driver, cancelling any pending transmission. Scheduling delays can extend the time before this cancellation executes; this is not a hard real-time deadline. Off can preempt the remaining sequence once the current bounded send returns. A failed command is not automatically replayed. A CAN ACK is **not** a confirmation that the heater started.
 
-A local 15-minute timer requests Off even if Wi-Fi is lost. A low/invalid voltage reading blocks On; low voltage during a heat request triggers an early Off attempt after 10 seconds. Every admitted On starts a fresh low-voltage interval and re-arms this protection, including an On whose wake transmission fails and leaves the outcome uncertain. Rejected requests do not reset it. A failed early Off is not repeatedly sent during the same low-voltage episode. U5 can cut power sooner in a deep voltage dip. Loss of power, failed CAN transmission, a reset, or the car ignoring a request can prevent Off. Confirm the car's own timeout and test these cases. The page reports requests and errors, never an invented actual heater state.
+A local 15-minute timer requests Off even if Wi-Fi is lost. A low/invalid voltage reading blocks On; low voltage during a heat request triggers an early Off attempt after 10 seconds (on Rev H sooner below `LEAF_SHUTDOWN_VPWR`, see [Rev H.4](#shutdown-when-the-supply-goes-point-08)). Since 12 December 2026 an On also leaves a mark in flash, so that a restart knows an Off may be owed. Every admitted On starts a fresh low-voltage interval and re-arms this protection, including an On whose wake transmission fails and leaves the outcome uncertain. Rejected requests do not reset it. A failed early Off is not repeatedly sent during the same low-voltage episode. U5 can cut power sooner in a deep voltage dip. Loss of power, failed CAN transmission, a reset, or the car ignoring a request can prevent Off. Confirm the car's own timeout and test these cases. The page reports requests and errors, never an invented actual heater state.
 
 The cutoff protects the 12 V battery even if firmware hangs. It also makes Wi-Fi unavailable until charging restores the board's input above its recovery threshold. This exception is unavoidable for a battery-powered always-listening device. Actual connected and disconnected-router current must be measured.
 
@@ -84,7 +241,7 @@ The dated JSON files under `verification/` are chronological snapshots, not inte
 
 The tested unit uses `LEAF_ADC_CORRECTION 0.9820f`, `LEAF_MIN_HEAT_VPWR 11.9f`, writes enabled and listen-only disabled. Public template defaults remain correction 1.0, threshold 12.2 V and writes disabled. Hardware cutoff is unchanged; do not copy unit-specific calibration without measurement.
 
-The current host suite contains **48 checks**: 11 for the real command/retry core, seven for the production battery/control task, ten for the production CAN transport, six for the receive-only listener, three for HTTP authentication, seven for browser-script behaviour, and four additional suites for SOC decoding, passive CAN scheduling, JSON status and normal website status. The last four suites each contain several assertions and are counted as one check per suite. The battery/control and CAN transport checks compile verbatim functions extracted from `src/main.cpp` against simulated SDK boundaries. They exercise the actual task and transport decisions, but do not execute ESP-IDF itself or validate electrical behavior. The runner rejects missing or ambiguous source boundaries.
+The current host suite contains **108 checks**: 16 for the real command/retry core (including the relayed-On time budget, the reporting flags and the Off owed after a restart), 27 for the production battery/control task (among them reading validity, the supply source, the fast shutdown and the heat mark), eight for the supply decoding in `include/supply.hpp`, 14 for the modem sequence in `include/modem.hpp`, ten for the production CAN transport, six for the receive-only listener, three for HTTP authentication, 13 for the relay's command intake (`submit()` and `relay_execute()` extracted from `src/main.cpp`), seven for browser-script behaviour, and four additional suites for SOC decoding, passive CAN scheduling, JSON status and normal website status. The last four suites each contain several assertions and are counted as one check per suite. The battery/control and CAN transport checks compile verbatim functions extracted from `src/main.cpp` against simulated SDK boundaries. They exercise the actual task and transport decisions, but do not execute ESP-IDF itself or validate electrical behavior. The runner rejects missing or ambiguous source boundaries.
 
 Coverage includes repeated heat sessions after partial battery recovery, an uncertain On following failed transmission, rejected requests, bounded CAN contention, missing ACK, bus-off, pending-frame cancellation, and standby timing at 100/1,000 Hz. Existing tests cover command timing, Off preemption, 100,000 capped Wi-Fi retries, no boot/idle replay, the local timeout and authentication.
 

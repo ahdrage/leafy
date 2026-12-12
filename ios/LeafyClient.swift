@@ -6,7 +6,12 @@ public final class LeafyClient: @unchecked Sendable {
     public struct Status: Decodable, Sendable {
         public let apiVersion: Int
         public let deviceReachable: Bool
+        /// When the server last heard from the board (server clock). Not the time of this fetch.
         public let observedAt: String
+        /// Seconds since that report, on the server's own clock. Older servers do not send it.
+        public var observedAgeSeconds: Double? = nil
+        /// A report older than this must not be used to start heat. Older servers do not send it.
+        public var staleAfterSeconds: Double? = nil
         public let protectedSupplyVolts: Double?
         public let canWriteEnabled: Bool
         public let requestBusy: Bool
@@ -17,6 +22,9 @@ public final class LeafyClient: @unchecked Sendable {
     public struct Heater: Decodable, Sendable {
         public let requested: Bool
         public let actualState: String // "unknown": do not label this "heater running".
+        /// Seconds until Leafy's own timer asks the car for Off; 0 = the timer has run out.
+        /// nil when no heat is requested or the firmware does not report it.
+        public var autoOffSeconds: Int? = nil
     }
     public struct Battery: Decodable, Sendable {
         public let socPercent: Double?
@@ -28,9 +36,13 @@ public final class LeafyClient: @unchecked Sendable {
     public struct Command: Encodable, Sendable {
         public let action: Action
         public let issuedAt: String
-        public init(_ action: Action) {
+        /// A deliberate On while heat is already requested: restarts Leafy's 15-minute timer.
+        /// Left out unless true, because older servers refuse fields they do not know.
+        public let extend: Bool?
+        public init(_ action: Action, extend: Bool = false) {
             self.action = action
             self.issuedAt = ISO8601DateFormatter().string(from: Date())
+            self.extend = extend && action == .on ? true : nil
         }
     }
     public struct CommandResult: Decodable, Sendable {
@@ -40,6 +52,11 @@ public final class LeafyClient: @unchecked Sendable {
         public let actualHeaterState: String
         public let createdAt: String
         public let message: String
+        /// Why nothing was started. "device_not_connected": the relay had no connection to Leafy.
+        /// "expired"/"no_expiry": On was too old, or its age could not be checked. "already_requested":
+        /// heat was already requested and the timer was left alone. "not_started": Leafy refused it.
+        /// "send_failed" (outcome unknown): Leafy could not send on the CAN bus.
+        public var reason: String? = nil
     }
     public enum Failure: Error {
         case invalidServerURL

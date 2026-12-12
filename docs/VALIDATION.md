@@ -20,7 +20,7 @@
 | Battery telemetry | Latest image received dashboard 95% / BMS 92.5%, each age 26 seconds, protected supply 13.70 V, reader/command errors 0. Owner accepted display; exact simultaneous instrument comparison not separately logged. Sleeping-bus/stale recovery still needs physical testing. |
 | API / iOS | Native app and test targets build. Seven host model tests and 23 server tests pass. Interactive iOS 26.1 simulator tests used a fake board through the real API; XCUITest execution was blocked by Xcode’s service-attachment error. No physical iPhone/vehicle acceptance through the bridge. [Evidence](../ios/verification/2026-11-16.md). |
 | Low traction battery | Earlier accepted On did not heat at reported approximately 10% SOC; success followed connecting charging. Low SOC is plausible, not a proven root cause or precise cutoff. |
-| Enclosure | Existing mesh/geometry and G.5 compatibility checks; no printed fit/environmental validation recorded. |
+| Enclosure | New [v3 case](../enclosure/rev-g-v3/README.md) generated from the native G.5 board: closed solids, no component collisions, support-free print check. v2 retains its mesh/geometry and G.5 compatibility checks. Neither case has printed fit or environmental validation recorded. |
 
 The tested unit's software heat threshold is **11.9 V at TP3/VPWR**, as requested by the owner. The public template retains **12.2 V**, CAN writes disabled and uncalibrated correction 1.0. Hardware cutoff remains independent and unchanged. A functional result on this car is not approval for arbitrary Leaf model years or cables.
 

@@ -28,4 +28,59 @@ test("Off countdown follows actual timer including rejection, failure, expiry an
  CHECK(c.auto_off_seconds(905000)==-1);
  leaf::Control reboot([](const leaf::Frame&){return true;});CHECK(reboot.auto_off_seconds(0)==-1);
 });
+test("relayed On: time left is the server's figure minus everything the board cannot account for",[]{
+ using leaf::relay_on_budget_ms;
+ CHECK(relay_on_budget_ms(true,9500,0,160)==9500-170);        // Command was waiting: the whole round trip counts.
+ CHECK(relay_on_budget_ms(true,9000,24000,24320)==9000-1840); // Held 24 s: only the rest counts, plus 1/16 for a slow clock.
+ CHECK(relay_on_budget_ms(true,60000,0,0)==10000);            // The server's 10 s limit is not exceeded on its say-so.
+ CHECK(relay_on_budget_ms(true,1,0,0)==1);
+});
+test("relayed On is refused when its age is past the limit or cannot be bounded",[]{
+ using leaf::relay_on_budget_ms;
+ CHECK(relay_on_budget_ms(false,9000,0,100)==-1);   // Older server: no expiry supplied.
+ CHECK(relay_on_budget_ms(true,0,0,0)==-1);         // Already expired at hand-out.
+ CHECK(relay_on_budget_ms(true,-5,0,0)==-1);
+ CHECK(relay_on_budget_ms(true,300,0,300)==-1);     // 300 ms left, 318 ms spent.
+ CHECK(relay_on_budget_ms(true,3000,0,13300)==-1);  // The review's case: a reply that sat 13.3 s in transit.
+ CHECK(relay_on_budget_ms(true,9000,-1,100)==-1);   // Nonsense from the server.
+ CHECK(relay_on_budget_ms(true,9000,5000,1000)==-1);// "Held 5 s" on a poll that took 1 s: do not guess.
+ CHECK(relay_on_budget_ms(true,9000,0,700000)==-1);
+});
+test("reporting flags tell a refused request from one whose frames failed, and a sequence that stopped early",[]{
+ int n=0,fail_at=0;leaf::Control c([&](const leaf::Frame&){return ++n!=fail_at;});
+ CHECK(!c.attempted()&&!c.aborted());
+ CHECK(!c.request(true,0,true,false));CHECK(!c.attempted());CHECK(n==0);          // Low voltage: nothing sent.
+ CHECK(!c.request(true,0,false,true));CHECK(!c.attempted());                     // Locked.
+ fail_at=1;CHECK(!c.request(true,0,true,true));CHECK(c.attempted()&&c.aborted()); // Wake frame failed.
+ CHECK(c.heating_requested());
+ fail_at=0;CHECK(c.request(true,1000,true,true));CHECK(c.attempted()&&!c.aborted());
+ CHECK(!c.request(true,1050,true,true));CHECK(!c.attempted());                   // Busy: refused, sequence untouched.
+ CHECK(c.busy()&&!c.aborted());
+ fail_at=n+3;c.tick(1100);c.tick(1200);CHECK(c.busy());c.tick(1300);            // Third climate frame fails.
+ CHECK(!c.busy()&&c.aborted());CHECK(c.heating_requested());
+ fail_at=0;CHECK(c.request(false,2000,true,false));CHECK(!c.aborted());
+ for(int i=1;i<=24;i++)c.tick(2000+i*100);CHECK(!c.aborted()&&!c.heating_requested());
+ CHECK(c.request(true,10000,true,true));c.tick(12000);CHECK(!c.busy()&&c.aborted()); // Missed deadline.
+});
+test("restart with an unconfirmed heat request: shown as standing, one Off when the short timer runs out",[]{
+ std::vector<leaf::Frame>v;leaf::Control c([&](const leaf::Frame&f){v.push_back(f);return true;});
+ c.resume_uncertain(1000,3000);
+ CHECK(c.heating_requested()&&!c.busy());CHECK(v.empty());CHECK(c.auto_off_seconds(1000)==3);
+ c.tick(3999);CHECK(v.empty());
+ c.tick(4000);CHECK(v.size()==2&&v[0].id==0x679&&v[1].id==0x5c0);CHECK(c.busy());
+ for(int i=1;i<=24;i++)c.tick(4000+i*100);
+ CHECK(v.size()==26);for(size_t i=2;i<v.size();i++)CHECK(v[i].id==0x56e&&v[i].data[0]==0x56);
+ CHECK(!c.heating_requested()&&!c.busy());
+ c.tick(9999999);CHECK(v.size()==26); // Nothing is repeated.
+});
+test("resume never replaces a standing request or a running sequence, and a failed Off is not retried",[]{
+ std::vector<leaf::Frame>v;bool ok=true;leaf::Control c([&](const leaf::Frame&f){v.push_back(f);return ok;});
+ CHECK(c.request(true,0,true,true));c.resume_uncertain(50,3000);
+ CHECK(c.auto_off_seconds(50)==900);                 // The 15-minute timer of the real request is untouched.
+ leaf::Control d([&](const leaf::Frame&f){v.push_back(f);return ok;});
+ v.clear();ok=false;d.resume_uncertain(0,3000);d.tick(3000);
+ CHECK(v.size()==1&&v[0].id==0x679);                 // The wake frame failed...
+ CHECK(d.heating_requested()&&d.aborted()&&!d.busy());CHECK(d.auto_off_seconds(3000)==0);
+ ok=true;d.tick(4000);d.tick(900000);CHECK(v.size()==1); // ...and there is no second automatic attempt.
+});
 std::cout<<count<<" tests, "<<failures<<" failures\n";return failures?1:0;}

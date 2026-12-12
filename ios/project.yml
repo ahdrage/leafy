@@ -8,21 +8,37 @@ settings:
     SWIFT_VERSION: '5.0'
     TARGETED_DEVICE_FAMILY: '1,2'
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: '0.1.0'
+    MARKETING_VERSION: '1.0'
     CURRENT_PROJECT_VERSION: '1'
+    DEVELOPMENT_TEAM: ""
 targets:
   Leafy:
     type: application
     platform: iOS
     sources:
       - Leafy
+      - Shared
       - LeafyClient.swift
+    dependencies:
+      - target: LeafyWidget
+    entitlements:
+      path: Leafy/Leafy.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)no.leafy.app.shared]
     info:
       path: Leafy/Info.plist
       properties:
         CFBundleDisplayName: Leafy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: nb
+        CFBundleLocalizations: [nb]
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        LeafyServerURL: https://your-app.up.railway.app
+        LeafyKeychainGroup: $(AppIdentifierPrefix)no.leafy.app.shared
         UILaunchScreen: {}
-        NSLocalNetworkUsageDescription: Leafy connects to your home server to read your car’s battery and request heating.
+        NSLocalNetworkUsageDescription: Leafy kobler til hjemmeserveren for å lese batteriet i bilen og be om varme.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UISupportedInterfaceOrientations:
@@ -32,6 +48,35 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: no.leafy.app
+        TARGETED_DEVICE_FAMILY: '1'
+  LeafyWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - LeafyWidget
+      - Shared
+      - LeafyClient.swift
+      - Leafy/Model.swift
+      - Leafy/KeychainStore.swift
+    entitlements:
+      path: LeafyWidget/LeafyWidget.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)no.leafy.app.shared]
+    info:
+      path: LeafyWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Leafy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: nb
+        CFBundleLocalizations: [nb]
+        LeafyKeychainGroup: $(AppIdentifierPrefix)no.leafy.app.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.leafy.app.widget
+        TARGETED_DEVICE_FAMILY: '1'
   LeafyTests:
     type: bundle.unit-test
     platform: iOS

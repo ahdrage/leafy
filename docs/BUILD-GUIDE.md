@@ -47,4 +47,4 @@ Test a properly terminated two-node CAN bench network first. Verify [cable conti
 
 ## 6. Case
 
-Use the STLs under `enclosure/rev-g-v2/print/`; Blender source and generator are included. PCB/component meshes are references, not printable parts. Read the enclosure guide for scale, fasteners, material, fit coupons and antenna strain relief. G.5 retains the checked G.3 mechanical geometry, with compatibility records. Physical fit and hot-car suitability remain unverified.
+Use the STLs under `enclosure/rev-g-v3/print/` and follow the [v3 enclosure guide](../enclosure/rev-g-v3/README.md) for print orientation, the optional two-colour leaf, fasteners (four M2.5 × 12–16 mm screws and four M2.5 nuts), fit coupons and antenna strain relief. PCB/component meshes in the Blender scene are references, not printable parts. The v3 case is built against the native G.5 board file and passes its digital fit checks, but **nothing has been printed yet**; physical fit and hot-car suitability remain unverified. The larger [v2 case](../enclosure/rev-g-v2/README.md) is kept unchanged.

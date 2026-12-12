@@ -1,0 +1,4 @@
+#VRML V2.0 utf8
+# SW_TS-1187A: simplified body for renders and clearance checks only
+Transform { translation 0.0000 0.0000 0.1969 children [ Shape { appearance Appearance { material Material { diffuseColor 0.75 0.76 0.78 specularColor 0.3 0.3 0.3 shininess 0.4 } } geometry Box { size 2.0079 2.0079 0.3937 } } ] }
+Transform { translation 0.0000 0.0000 0.4921 children [ Shape { appearance Appearance { material Material { diffuseColor 0.10 0.10 0.10 specularColor 0.3 0.3 0.3 shininess 0.4 } } geometry Box { size 1.0236 1.0236 0.1969 } } ] }

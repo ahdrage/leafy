@@ -1,0 +1,49 @@
+Leafy G.5 case v3 - print notes
+================================
+
+Parts to print (one of each)
+  leafy-g5-case-tray.stl              bottom tray
+  leafy-g5-case-cover.stl             top cover
+  leafy-g5-case-cover-text-inlay.stl  the word "Leafy", for black letters (optional)
+
+Please print these two small test pieces first, in the same material
+  OPTIONAL-fastener-fit-test.stl      checks the screw and nut fit
+  OPTIONAL-port-gauge.stl             checks the connector opening
+They take about 15-20 minutes together. I check them before the full print.
+
+General
+  - Units are millimetres. Do not scale. Each part is 114 x 114 mm.
+  - Every file is already in its print orientation. Do not rotate or flip.
+  - No supports. No brim (a brim would mark the cover's visible top edge).
+  - Material: ASA. PETG is fine for a first test. Not PLA (it goes in a car).
+  - 0.4 mm nozzle, 0.2 mm layers, 4 walls, 5 top and 5 bottom layers, 15-20 % infill.
+  - Textured PEI plate if available: the faces on the bed are the visible ones.
+  - Seam: Back or Aligned.
+
+Colours
+  - Cover: white.
+  - Tray: dark grey or black.
+  - Letters: black.
+
+Black letters (two colours, Bambu Studio)
+  1. Select leafy-g5-case-cover.stl and leafy-g5-case-cover-text-inlay.stl
+     together and import them in one go.
+  2. Answer Yes to "load as a single object with multiple parts".
+  3. Give the inlay part the black filament, the cover part the white.
+  The two files share one origin, so the letters land in their pockets. The
+  black is only in the first three layers and ends up flush with the top.
+
+One colour only
+  Print leafy-g5-case-cover.stl alone and leave the inlay file out. The
+  letters are then etched 0.6 mm into the top.
+
+Vents
+  The 1 mm slot along the lower edge of the cover's two sides, and the thin
+  low wall behind it on the tray, are intentional. They are the vents.
+  Please check they are free of strings after printing.
+
+What to expect in the slicer preview
+  A few short bridges, all intended: four round screw recesses in the tray
+  (6 mm), one small slot (3 mm) and four nut pockets in the cover (5 mm).
+  Roughly 2 to 2.5 hours and about 80 g for tray and cover together. That
+  is an estimate; the files have not been sliced yet.

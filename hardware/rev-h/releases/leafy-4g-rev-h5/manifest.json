@@ -1,0 +1,42 @@
+{
+ "revision": "H.5",
+ "board_mm": [
+  89.0,
+  42.0
+ ],
+ "layers": 4,
+ "stackup": "JLC04161H-7628",
+ "source_commit": "fe6f56ec61742ecf60f1cc317a291224af9c5c8c",
+ "source_uncommitted_changes": false,
+ "checks": {
+  "erc_violations": 0,
+  "netlist_mismatches": 0,
+  "drc_errors": 0,
+  "drc_warnings": 0,
+  "drc_by_type": {},
+  "unconnected": 0,
+  "schematic_parity": 0,
+  "stencil_findings": 0,
+  "placement_mismatches": 0,
+  "stackup_mm": 1.6062,
+  "revision_on_board": true
+ },
+ "bom_lines": 62,
+ "placements": 117,
+ "native": {
+  "leafy-4g.kicad_pcb": "86e65a43330ff9b3c6fdc4582c45d8a0588c8a06ccfa70ca828dbc9a165e3a35",
+  "leafy-4g.kicad_sch": "b6ba737dc4170f65913d9d9b42866e87078dfe11df0c3ad9c210ea5bd96c3261"
+ },
+ "order_files": {
+  "leafy-4g-rev-h5-gerbers.zip": "55f2bf27c90f75486b8f91a8d54dfd129cab8ad5cb20e4b47609d52895b1f433",
+  "leafy-4g-rev-h5-BOM-JLCPCB.csv": "49e254b38b433bff57b33c46a2a5b62a36d365f5fa70f2f9aa56d91628b96bed",
+  "leafy-4g-rev-h5-CPL-JLCPCB.csv": "4a550b8aec02a973ea9504c7355febbc677f77fa68887d61032e0b73232e5810"
+ },
+ "exports": {
+  "CPL-NATIVE-REFERENCE-ONLY.csv": "339b4a1adf8e6866e89224d8e93cc29a59e3a30982bb20b0f108af7a619d81d5",
+  "PIN1-REFERENCE.csv": "672c48bb8de884e4dd4d09a9db5ca2e06002e1ac11b9921225eff62839b102b0",
+  "drc-final.json": "d194dd4ef595e8e087ad6403a48026b8c9f12000cc84863642c15450a8e1d07d",
+  "erc.json": "e7e9c501243152565f016d759f6bd65c172b0d8fdc6d886cb0051d426eff2d41",
+  "schematic.pdf": "fc616aff05c06c8568e44244df1a55bf6e1b2011fd185e33c272c0e527fa3770"
+ }
+}

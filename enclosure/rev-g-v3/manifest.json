@@ -1,0 +1,29 @@
+{
+  "revision": "Leafy G.5 enclosure v3 \u2014 slim two-part shell",
+  "pcb_sha256": "1d69ed10e44eddc2ca1c4897c0f790e3a0d30cff7f1da9c7cc5d514d66f0ef4f",
+  "files": {
+    "parameters.json": "55c208a858399d915310556ff5b8d2567753832c98dee2cd506471367387fd6d",
+    "build_enclosure.py": "244c679b0985f46c320fe036ba4a1c1709339841a1e32963755de8f2fc3fb7fa",
+    "make_wordmark.py": "98a22525e28f91bcb0cac1d43406481ee98cd4abaff92d5f693342dc33dc851d",
+    "wordmark-leafy.json": "bacafc3e20c0c6cd2dd9b0076932a50af857aa0b8f3e0d75484e769a6d186bb1",
+    "validation.json": "127ab92ef3ee49450c0febbc1c05f5c4beeb9cdd6cf034e8ad288bb5fb9aab11",
+    "leafy-g5-enclosure-v3.blend": "1912877d12458899646f5a8d4966fa927012e59430e5face0ca54b5d79b977fc",
+    "previews/01-closed-front.png": "c23d8c1073916f3e174f769023f45a9a47a84007b2b7e3058b0ebb1c2832358a",
+    "previews/02-closed-rear.png": "7d29c7631605025d59d7222ecbcb16370e4836d1a1a9b7331b58848a4a0b9dad",
+    "previews/03-open-with-board.png": "d52d3d4c760692d84fd94c614a637609fce2d3e3cf3ffe712dde37e1950d4a68",
+    "previews/04-empty-tray.png": "dbab037a08472e53fa8749c2f2c6f1f465831dc9b4093f3ac890b872b71a2b53",
+    "previews/05-exploded.png": "6544da68fb9a6e155ca8a1a0b8fee3abe449aa99418e3fc9b25ea06718a05ce9",
+    "previews/06-underside.png": "d1ea036f88c201930417fc0897b68e664df760d5b903642668427e2ee0dbc777",
+    "previews/07-cover-inside-as-printed.png": "6369f2d0112d41d023de6e7dde11500b6e08c5d1a3ce1ca0b86a9e2f95d0cc1b",
+    "previews/08-fit-test-pieces.png": "1d4226b619fa757cc5637879eb7147e62b5388016368af826aecd2d550a3553c",
+    "previews/09-size-next-to-v2.png": "6c0c6dc2805110100edad55e7b6e5bce51b769fb30fd2c8593ba5bd69eb6ad4e",
+    "previews/10-text-black-inlay.png": "636fb2028cf38f4d02488f35598a37ca02cfb42b48cc743fa09c382e7c58e5d3",
+    "previews/11-text-etched-one-colour.png": "7a8627144d1c3eaadcdbe4692473e3229b6391032d9ee9ef08eea1018dd97a30",
+    "previews/12-side-vent.png": "3732a35233a275a23e3457f4d6d3387196a4daff3dd514a49b690f43543d2b65",
+    "print/OPTIONAL-fastener-fit-test.stl": "dd9783a5bf41bbe587ce8694e69424a8ca2f6cc6dafbbe53c4940d3ef7f1e589",
+    "print/OPTIONAL-port-gauge.stl": "47e9e1a3abcfdd53b25b5dd855de2d3342bc8ac85303d94d0aa2e78896db5c66",
+    "print/leafy-g5-case-cover-text-inlay.stl": "44f804ae9aab7f7856f88106e021b7befdc90c8224647d6704b7cb97b11001a8",
+    "print/leafy-g5-case-cover.stl": "527f3f86dd38d5f513bc8cd0e68944f195060ebebfde6174012c4c271668a163",
+    "print/leafy-g5-case-tray.stl": "f2963c05b617a02b4cc03d985e947f9d65098c04a9e2a2be980e4aa20a99a032"
+  }
+}

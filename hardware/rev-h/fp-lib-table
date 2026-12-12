@@ -1,0 +1,1 @@
+(fp_lib_table (version 7) (lib (name "Leafy") (type "KiCad") (uri "${KIPRJMOD}/Leafy.pretty") (options "") (descr "Leafy Rev H project footprints")))

@@ -23,7 +23,34 @@ One of each is installed on each of two assembled boards. Larger procurement qua
 
 The antenna is **Molex 1461530300**, flex type with 300 mm lead and matching MHF I / U.FL-class connector. Mount it outside the box on suitable plastic inside the car, away from metal. The entire lead includes the length routed within the case.
 
-Also needed: correct Nissan OVMS cable, soldering iron, meter, current-limited bench supply, print material, four nylon M2.5 × 8 mm screws/nuts for the PCB, four M3 × 10 mm screws/nuts for the case, and a small nylon cable tie per case. The supplies basket includes 3.3 V UART cable, flux, tweezers, braid, solder wire, jumper wires and grabber leads.
+Also needed: correct Nissan OVMS cable, soldering iron, meter, current-limited bench supply, print material, four M2.5 × 12–16 mm screws and four M2.5 nuts for the [v3 case](../enclosure/rev-g-v3/README.md), and a small nylon cable tie per case. (The earlier v2 case instead used four nylon M2.5 × 8 mm screws/nuts for the PCB and four M3 × 10 mm screws/nuts for the lid.) The supplies basket includes 3.3 V UART cable, flux, tweezers, braid, solder wire, jumper wires and grabber leads.
+
+## Rev H (4G draft)
+
+Every part is factory-fitted; there is no hand-parts list. Rev H.6 has 62 BOM lines and 117 placements ([BOM](../hardware/rev-h/releases/leafy-4g-rev-h6/leafy-4g-rev-h6-BOM-JLCPCB.csv)); the parts for one board come to USD 37.65 at single-piece catalogue prices. The JLCPCB cart for H.6, set up on **12 December 2026** (not paid), showed:
+
+| Item | USD |
+| --- | ---: |
+| Five PCBs, 4 layers, ENIG | 26.35 |
+| Five complete Standard assemblies (components 193.23, feeder loading 94.55, setup 25.75, X-ray 16.50, stencil 8.27, rest small) | 349.96 |
+| Merchandise | **376.31** |
+
+Shipping and VAT are added at checkout, which was not opened; the quote form estimated USD 18.00 for DHL Express. That is USD 75.26 per assembled board before shipping and tax. Settings, stock and placement checks: [ORDER-H6.md](../hardware/rev-h/ORDER-H6.md).
+
+Buy separately for five boards: five Taoglas **FXUB63.07.0150C** LTE flex antennas (U.FL-compatible, 150 mm cable, about EUR 6.86 each at Mouser on 19 November), five nano-SIMs and an enclosure.
+
+The first Rev H cart, for H.2 (60 BOM lines, 110 placements, two assembled boards), was set up on **19 November 2026** and never paid. It showed:
+
+| Item | USD |
+| --- | ---: |
+| Five PCBs, 4 layers, ENIG | 26.35 |
+| Two complete Standard assemblies | 224.09 |
+| Merchandise | **250.44** |
+| Shipping to Norway | 29.75 |
+| VAT collected at checkout | 70.05 |
+| Total | **350.24** |
+
+Settings of that order: [ORDER-H2.md](../hardware/rev-h/ORDER-H2.md).
 
 ## Historical costs
 

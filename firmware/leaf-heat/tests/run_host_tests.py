@@ -24,18 +24,21 @@ def main():
         for name, start, end in (
             ("website_status.inc", "static esp_err_t status(httpd_req_t*r){", "static bool valid_control_key("),
             ("passive_can.inc", "static void passive_stop(){", "\n#endif\n\nstatic void can_stop(){"),
-            ("json_status.inc", "static esp_err_t json_status(", 'extern "C" void app_main(){'),
-            ("can_transport.inc", "static void can_stop(){", "static int read_vpwr(){"),
+            ("json_status.inc", "static void status_json(", "\n// Relay client:"),
+            ("can_transport.inc", "static void can_stop(){", "static leaf::Reading read_vpwr(){"),
             ("control_task.inc", "static void control_task(void*){", "static void schedule_reconnect(){"),
             ("can_listener.inc", "static esp_err_t listen_start(){", "static void listen_task(void*){"),
             ("http_auth.inc", "static bool valid_control_key(", "static esp_err_t command(httpd_req_t*r){"),
+            ("request_outcome.inc", "enum RequestOutcome{", "static bool can_started=false;"),
+            ("submit.inc", "// Shared by the local web API and the relay:", "static esp_err_t home(httpd_req_t* r){"),
+            ("relay_execute.inc", "// What the server handed out with one poll,", "static void relay_task(void*){"),
         ):
             assert source.count(start) == source.count(end) == 1, name
             first, last = source.index(start), source.index(end)
             assert first < last, name
             line = source[:first].count("\n") + 1
             (build / name).write_text(f"#line {line} {json.dumps(str(SOURCE))}\n" + source[first:last])
-        for suite in ("control_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
+        for suite in ("control_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
             binary = build / suite
             command = [os.environ.get("CXX", "clang++"), "-std=c++17", "-Wall", "-Wextra", "-Werror"]
             command += shlex.split(os.environ.get("CXXFLAGS", ""))

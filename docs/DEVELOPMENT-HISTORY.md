@@ -19,6 +19,11 @@ This records engineering decisions and outcomes, not private conversations. Earl
 | G.3 | External-antenna module, Molex antenna and enclosure cable exit/strain relief; GPIOs unchanged |
 | G.4 | Explicit top-side mask tents and custom paste discussion to address thermal-hole solder wicking |
 | G.5 | Epoxy-filled/planarized/copper-capped thermal holes, normal library stencil, Standard PCBA and Leafy branding |
+| H.0 to H.2 (drafts, 17 November 2026) | 4G instead of Wi-Fi, 89 × 42 mm, every part factory-fitted, no vias in pads. H.1 replaced the UART header with a USB-C programming port and made pad-to-pour connections solid. H.2 lets USB-C power the board. Design files only; see [Rev H](../hardware/rev-h/README.md) |
+| H.2 order prepared (19 November 2026) | 5 PCBs, 2 fully assembled, set up in the JLCPCB cart (USD 350.24 with shipping and VAT), not paid. JLCPCB's preview showed seven small parts 90° off; the CPL export now has per-part rotation corrections. Antenna chosen: Taoglas FXUB63.07.0150C. See the [order record](../hardware/rev-h/ORDER-H2.md) |
+| H.3 (5 December 2026) | Fixes from an outside review of the H.2 files: low-capacitance SIM protection, a larger USB diode, a 10 V modem bulk capacitor, wider copper on the 12 V input and on USB power. Not ordered |
+| H.4 (12 December 2026) | Fixes from a second review, of H.3 (15 points, all confirmed): a power multiplexer in place of the two supply diodes, 4.7 µF buck input capacitors, SIM protection at the socket, stencil and stack-up rules, and an exporter that publishes nothing when a check fails. See the [audit log](../hardware/reviews/2026-12-12/AUDIT-LOG.md) |
+| H.5, H.6 and the order (12 December 2026) | The order became five fully assembled boards. H.5 exchanged three parts JLCPCB did not have enough of. H.6 corrected four lines of the placement file after every line was compared with JLCPCB's own footprints; three of them had been wrong since H.2. In the JLCPCB cart at USD 376.31 before shipping and VAT, not paid. See the [order record](../hardware/rev-h/ORDER-H6.md) |
 
 ## Manufacturing decisions
 

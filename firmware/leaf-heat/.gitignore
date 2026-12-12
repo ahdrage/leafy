@@ -1,3 +1,4 @@
 .pio/
 include/settings.hpp
 sdkconfig.leaf_rev_g
+sdkconfig.leaf_rev_h

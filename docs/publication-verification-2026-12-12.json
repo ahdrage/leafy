@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-12",
+  "status": "PASS",
+  "scope": "Reviewed public source update: Rev H.6 design and order files, firmware for Rev H and relay mode, relay mode of the server, iOS widget and the v3 enclosure. No board was flashed, no server deployed, no order paid and no vehicle command sent during publication",
+  "checks": {
+    "firmware_host": 108,
+    "api": 54,
+    "ios_model": 24,
+    "ios_simulator_build": "Debug and Release, app and widget, without code signing",
+    "g5_manufacturing_and_mesh_hashes_unchanged": 26,
+    "rev_h6_release_files_match_sha256sums": 5,
+    "broken_updated_markdown_links": 0,
+    "full_privacy_scan": {
+      "files_and_archive_entries": 4775,
+      "archives": 111,
+      "candidates": 0
+    },
+    "independent_review_of_changed_files": "no blocking findings"
+  },
+  "test_environment": "macOS with the Xcode toolchain. API tests used local simulated devices; iOS model tests used a fresh temporary build directory; simulator builds wrote outside the checkout.",
+  "not_included": [
+    "The owner's developer-account settings: team, release signing, export options and upload script",
+    "The app icon",
+    "The address and service name of the deployed server (placeholders in the public copy)",
+    "Drafts of posts and other notes that are not part of the design"
+  ],
+  "limitations": [
+    "Rev H.6 has not been built: nothing under hardware/rev-h and no Rev H firmware path has run on hardware",
+    "The server and firmware changes of 12 December are not deployed or flashed",
+    "No iPhone, XCUITest or vehicle test was run for this publication",
+    "Enclosure v3 has geometry checks only, as recorded in its README"
+  ]
+}

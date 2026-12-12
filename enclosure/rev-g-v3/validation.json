@@ -1,0 +1,403 @@
+{
+  "revision": "Leafy G.5 enclosure v3 \u2014 slim two-part shell",
+  "units": "mm",
+  "pcb_sha256": "1d69ed10e44eddc2ca1c4897c0f790e3a0d30cff7f1da9c7cc5d514d66f0ef4f",
+  "reference_glb_sha256": "3fb095b2bb1f41ae34f1ffc2bb3daaa6f837e307d8f3bddbb69dde0c3769fef9",
+  "mounts_from_native_pcb": [
+    [
+      4.0,
+      -4.0
+    ],
+    [
+      96.0,
+      -4.0
+    ],
+    [
+      45.0,
+      -96.0
+    ],
+    [
+      96.0,
+      -96.0
+    ]
+  ],
+  "imported_pcb_bounds_mm": [
+    [
+      0.0,
+      100.0
+    ],
+    [
+      -100.0,
+      0.0
+    ],
+    [
+      7.400000095367432,
+      8.890000343322754
+    ]
+  ],
+  "imported_radio_bounds_mm": [
+    [
+      64.00004577636719,
+      82.00004577636719
+    ],
+    [
+      -14.899999618530273,
+      -0.5999999046325684
+    ],
+    [
+      8.940000534057617,
+      12.174999237060547
+    ]
+  ],
+  "external_dimensions_mm": [
+    114.0,
+    114.0,
+    26.0
+  ],
+  "levels_mm": {
+    "floor_top": 2.4,
+    "pcb_underside": 7.4,
+    "pcb_top": 9.0,
+    "tray_rim": 10.0,
+    "cover_edge": 10.25,
+    "connector_axis": 15.275,
+    "port_top": 20.675,
+    "roof_underside": 23.6,
+    "top": 26.0
+  },
+  "clearances_mm": {
+    "roof_above_tallest_part": 2.0500007629394545,
+    "roof_above_db9_body": 2.0500007629394545,
+    "roof_above_c15": 3.3999992370605483,
+    "roof_above_j3_header_pins": 6.085000610351564,
+    "floor_below_db9_solder_side": 1.175000047683716,
+    "tray_rim_below_dsub_shell": 1.25,
+    "port_side_gap_to_screwlock_corners": 1.233718707889798,
+    "port_top_above_dsub_shell": 1.375,
+    "front_wall_inside_face_to_db9_flange": 1.4799999999999898,
+    "db9_shell_beyond_front_face": 2.1200000000000045,
+    "front_face_to_nearest_possible_mating_flange": 0.9200000000000017,
+    "coax_notch_above_cable": 1.1700000000000017,
+    "vent_baffle_above_slot_top": 0.8000000000000007,
+    "screw_tip_below_bore_end": {
+      "12": 5.5,
+      "14": 3.5,
+      "16": 1.5
+    },
+    "thread_past_nut": {
+      "12": 1.0,
+      "14": 3.0,
+      "16": 5.0
+    }
+  },
+  "vents": {
+    "sides": [
+      "left",
+      "right"
+    ],
+    "slot_length_mm": 72.0,
+    "visible_slot_height_mm": 1.0,
+    "narrowest_passage_mm": 0.7,
+    "free_area_mm2": 100.8,
+    "line_of_sight": "blocked: the baffle stands 0.8 mm above the slot and no straight line clears both the cover edge and the baffle"
+  },
+  "mesh_reports": {
+    "TRAY \u2014 print floor down": {
+      "bounds_mm": [
+        [
+          -7.0,
+          107.0
+        ],
+        [
+          -106.0,
+          8.0
+        ],
+        [
+          0.0,
+          12.199999809265137
+        ]
+      ],
+      "dimensions_mm": [
+        114.0,
+        114.0,
+        12.199999809265137
+      ],
+      "nonmanifold_edges": 0,
+      "connected_solids": 1,
+      "volume_mm3": 39857.11387167892,
+      "faces": 4936,
+      "vertices": 5796
+    },
+    "COVER \u2014 print top face down": {
+      "bounds_mm": [
+        [
+          -7.0,
+          107.0
+        ],
+        [
+          -106.0,
+          8.0
+        ],
+        [
+          9.0,
+          26.0
+        ]
+      ],
+      "dimensions_mm": [
+        114.0,
+        114.0,
+        17.0
+      ],
+      "nonmanifold_edges": 0,
+      "connected_solids": 1,
+      "volume_mm3": 44211.39427042814,
+      "faces": 4730,
+      "vertices": 6899
+    },
+    "TEXT INLAY \u2014 optional second colour, same origin as cover": {
+      "bounds_mm": [
+        [
+          34.701698303222656,
+          65.29830169677734
+        ],
+        [
+          -55.229820251464844,
+          -44.147518157958984
+        ],
+        [
+          25.399999618530273,
+          26.0
+        ]
+      ],
+      "dimensions_mm": [
+        30.596603393554688,
+        11.08230209350586,
+        0.6000003814697266
+      ],
+      "nonmanifold_edges": 0,
+      "connected_solids": 5,
+      "volume_mm3": 59.65130789324435,
+      "faces": 928,
+      "vertices": 1891
+    },
+    "TEST \u2014 screw, head recess and captive nut": {
+      "bounds_mm": [
+        [
+          0.0,
+          40.0
+        ],
+        [
+          0.0,
+          20.0
+        ],
+        [
+          0.0,
+          12.399999618530273
+        ]
+      ],
+      "dimensions_mm": [
+        40.0,
+        20.0,
+        12.399999618530273
+      ],
+      "nonmanifold_edges": 0,
+      "connected_solids": 1,
+      "volume_mm3": 2342.0576959239934,
+      "faces": 869,
+      "vertices": 1333
+    },
+    "TEST \u2014 DB9 port gauge": {
+      "bounds_mm": [
+        [
+          0.0,
+          45.0
+        ],
+        [
+          30.0,
+          46.67499923706055
+        ],
+        [
+          -1.1920928955078125e-07,
+          2.4000000953674316
+        ]
+      ],
+      "dimensions_mm": [
+        45.0,
+        16.674999237060547,
+        2.400000214576721
+      ],
+      "nonmanifold_edges": 0,
+      "connected_solids": 1,
+      "volume_mm3": 964.7652711308597,
+      "faces": 42,
+      "vertices": 80
+    }
+  },
+  "tray_cover_intersection_mm3": 1.2734089978039265e-06,
+  "cover_inlay_intersection_mm3": 1.3103854143992066e-06,
+  "reference_surface_collisions": [],
+  "boolean_steps_redone_with_manifold_solver": [
+    "COVER \u2014 print top face down UNION post"
+  ],
+  "stl_exports": [
+    {
+      "file": "print/leafy-g5-case-tray.stl",
+      "sha256": "f2963c05b617a02b4cc03d985e947f9d65098c04a9e2a2be980e4aa20a99a032",
+      "triangles": 11608,
+      "bounds_mm": [
+        [
+          0.0,
+          114.0
+        ],
+        [
+          0.0,
+          114.0
+        ],
+        [
+          0.0,
+          12.199999809265137
+        ]
+      ],
+      "print_orientation": "floor down, as modelled",
+      "support_free_check": {
+        "steep_overhang_area_mm2": 0.0,
+        "bridged_ceilings": [
+          {
+            "z_mm": 0.4,
+            "area_mm2": 46.52
+          },
+          {
+            "z_mm": 4.0,
+            "area_mm2": 86.54
+          },
+          {
+            "z_mm": 9.0,
+            "area_mm2": 25.6
+          }
+        ]
+      }
+    },
+    {
+      "file": "print/leafy-g5-case-cover.stl",
+      "sha256": "527f3f86dd38d5f513bc8cd0e68944f195060ebebfde6174012c4c271668a163",
+      "triangles": 13810,
+      "bounds_mm": [
+        [
+          0.0,
+          114.0
+        ],
+        [
+          0.0,
+          114.0
+        ],
+        [
+          0.0,
+          17.000009536743164
+        ]
+      ],
+      "print_orientation": "top face down",
+      "support_free_check": {
+        "steep_overhang_area_mm2": 0.0,
+        "bridged_ceilings": [
+          {
+            "z_mm": 0.6,
+            "area_mm2": 99.42
+          },
+          {
+            "z_mm": 13.0,
+            "area_mm2": 110.4
+          }
+        ]
+      }
+    },
+    {
+      "file": "print/leafy-g5-case-cover-text-inlay.stl",
+      "sha256": "44f804ae9aab7f7856f88106e021b7befdc90c8224647d6704b7cb97b11001a8",
+      "triangles": 3770,
+      "bounds_mm": [
+        [
+          41.701698303222656,
+          72.29830169677734
+        ],
+        [
+          52.14751434326172,
+          63.229820251464844
+        ],
+        [
+          3.814697265625e-06,
+          0.600006103515625
+        ]
+      ],
+      "print_orientation": "top face down, same origin as the cover",
+      "support_free_check": {
+        "steep_overhang_area_mm2": 0.0,
+        "bridged_ceilings": []
+      }
+    },
+    {
+      "file": "print/OPTIONAL-fastener-fit-test.stl",
+      "sha256": "dd9783a5bf41bbe587ce8694e69424a8ca2f6cc6dafbbe53c4940d3ef7f1e589",
+      "triangles": 2670,
+      "bounds_mm": [
+        [
+          0.0,
+          40.0
+        ],
+        [
+          0.0,
+          20.0
+        ],
+        [
+          0.0,
+          12.399999618530273
+        ]
+      ],
+      "print_orientation": "plate down",
+      "support_free_check": {
+        "steep_overhang_area_mm2": 0.0,
+        "bridged_ceilings": [
+          {
+            "z_mm": 4.0,
+            "area_mm2": 21.63
+          },
+          {
+            "z_mm": 8.4,
+            "area_mm2": 27.6
+          }
+        ]
+      }
+    },
+    {
+      "file": "print/OPTIONAL-port-gauge.stl",
+      "sha256": "47e9e1a3abcfdd53b25b5dd855de2d3342bc8ac85303d94d0aa2e78896db5c66",
+      "triangles": 156,
+      "bounds_mm": [
+        [
+          0.0,
+          45.0
+        ],
+        [
+          0.0,
+          16.674999237060547
+        ],
+        [
+          0.0,
+          2.4000000953674316
+        ]
+      ],
+      "print_orientation": "flat",
+      "support_free_check": {
+        "steep_overhang_area_mm2": 0.0,
+        "bridged_ceilings": []
+      }
+    }
+  ],
+  "limitations": [
+    "Digital checks only: no part of this enclosure has been printed or fitted.",
+    "DB9 geometry is a drawing envelope; the 4-40 screwlock projection (5 mm) and the cable hood are assumptions to check with the port gauge and the real cable.",
+    "The solder-side depth under J1 is taken from the generic KiCad model (3.83 mm); trim long hand-soldered leads to less than 4 mm.",
+    "Nut pockets, screw bores and the tongue-and-skirt joint depend on printer tolerance; print the fastener coupon first.",
+    "ANT1 mounts outside the case. The coax in the scene is a routing sketch, not a measured cable.",
+    "No weatherproofing, automotive thermal, vibration or flammability qualification is claimed."
+  ]
+}

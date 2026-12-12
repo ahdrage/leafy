@@ -1,0 +1,3 @@
+(version 1)
+(rule "In1 is the ground plane: no tracks" (layer In1.Cu) (constraint disallow track))
+(rule "In2 is the power plane: no tracks" (layer In2.Cu) (constraint disallow track))

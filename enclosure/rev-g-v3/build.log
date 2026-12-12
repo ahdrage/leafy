@@ -1,0 +1,97 @@
+/Users/alf/repos/leaf/enclosure/rev-g-v3/build_enclosure.py:125: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+12:00:00 | INFO: Data are loaded, start creating Blender stuff
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node SW_PUSH_6mm_h4.3mm
+12:00:00 | INFO: Blender create Mesh node ESP32-C3-WROOM-02U
+12:00:00 | INFO: Blender create Mesh node C_1210_3225Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_ MountingHolesOffset9.12mm
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node CP_Radial_D63mm_P250mm
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1210_3225Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node SW_PUSH_6mm_h4.3mm
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node D_SMB
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node D_SMA
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node L_Bourns_SRN6045TA
+12:00:00 | INFO: Blender create Mesh node C_1210_3225Metric
+12:00:00 | INFO: Blender create Mesh node TSSOP-14_4.4x5mm_P0.65mm
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node SOT-23
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_2512_6332Metric
+12:00:00 | INFO: Blender create Mesh node LED_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node Texas_HTSOP_8_1EP_39x49mm_P127mm_EP285x49mm_Mask24x31mm_ThermalVias
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node SOT-23-6
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node PinHeader_1x03_P254mm_Vertical
+12:00:00 | INFO: Blender create Mesh node SOIC-8_3.9x4.9mm_P1.27mm
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1210_3225Metric
+12:00:00 | INFO: Blender create Mesh node R_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node C_1206_3216Metric
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_pad
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_silkscreen
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_silkscreen
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_soldermask
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_soldermask
+12:00:00 | INFO: Blender create Mesh node leaf-heat-v7_PCB
+12:00:00 | INFO: glTF import finished in 0.39s
+/Users/alf/repos/leaf/enclosure/rev-g-v3/build_enclosure.py:791: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+00:41.703  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/01-closed-front.png'
+01:10.924  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/12-side-vent.png'
+01:40.801  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/10-text-black-inlay.png'
+02:12.593  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/11-text-etched-one-colour.png'
+02:42.657  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/02-closed-rear.png'
+03:19.576  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/03-open-with-board.png'
+03:50.532  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/04-empty-tray.png'
+04:25.010  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/05-exploded.png'
+04:55.001  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/06-underside.png'
+05:22.957  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/07-cover-inside-as-printed.png'
+05:48.425  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/08-fit-test-pieces.png'
+/Users/alf/repos/leaf/enclosure/rev-g-v3/build_enclosure.py:125: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+06:19.776  render           | Saved: '/Users/alf/repos/leaf/enclosure/rev-g-v3/previews/09-size-next-to-v2.png'
+Info: File exported successfully
+Info: File exported successfully
+Info: File exported successfully
+Info: File exported successfully
+Info: File exported successfully
+Info: Saved as "leafy-g5-enclosure-v3.blend"
+SUCCESS: Leafy G.5 enclosure v3 built — 114.0 x 114.0 x 26.0 mm; manifold solids, native mounting holes, reference clearances and mm-scale STL exports checked.
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 01:35:57)
+Timer 'STL Export' took 3.82 ms
+Timer 'STL Export' took 3.55 ms
+Timer 'STL Export' took 3.08 ms
+Timer 'STL Export' took 2.75 ms
+Timer 'STL Export' took 2.55 ms
+Timer 'STL Import' took 5.24 ms
+Timer 'STL Import' took 1.33 ms
+
+Blender quit
+exit 0

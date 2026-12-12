@@ -1,0 +1,17 @@
+# Rev H (4G board) only. Read after sdkconfig.defaults by the leaf_rev_h build.
+# GPIO18 = MODEM_PWRKEY and GPIO19 = MODEM_PWR_EN are the chip's USB-Serial-JTAG pads. No console on
+# them, and the USB block is switched off at startup so that the pads are plain GPIOs.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n
+# PPP over UART1 to the SIM7670G. PAP/CHAP for SIMs whose APN asks for a user name.
+CONFIG_LWIP_PPP_SUPPORT=y
+CONFIG_LWIP_PPP_NOTIFY_PHASE_SUPPORT=y
+CONFIG_LWIP_PPP_PAP_SUPPORT=y
+CONFIG_LWIP_PPP_CHAP_SUPPORT=y
+# IPv4 only on the mobile link: no globally reachable IPv6 address on the board.
+CONFIG_LWIP_PPP_ENABLE_IPV6=n
+# Echo between the MCU and the modem (not over the air): a modem that stops answering is noticed
+# after two minutes and the recovery sequence starts.
+CONFIG_LWIP_ENABLE_LCP_ECHO=y
+CONFIG_LWIP_LCP_ECHOINTERVAL=30
+CONFIG_LWIP_LCP_MAXECHOFAILS=4

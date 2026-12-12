@@ -1,3 +1,4 @@
+#include "supply.hpp"
 #include "telemetry.hpp"
 #include <atomic>
 #include <cstdio>
@@ -9,12 +10,16 @@ constexpr int HTTPD_RESP_USE_STRLEN=-1;
 #define LEAF_CAN_WRITE_ENABLED true
 #define LEAF_TELEMETRY_ENABLED true
 #define LEAF_CAN_LISTEN_ONLY false
+#define LEAF_BOARD_REV_H false
+#define LEAF_BENCH_MODE false
 #define portENTER_CRITICAL(x) ((void)(x))
 #define portEXIT_CRITICAL(x) ((void)(x))
 static leaf::BatteryTelemetry telemetry;
 [[maybe_unused]] static int telemetry_mux;
 static std::atomic<int> vpwr_mv{12180},last_error{0},telemetry_error{0},auto_off_seconds{-1};
-static std::atomic<bool> busy{false},heat_requested{false};
+static std::atomic<bool> busy{false},heat_requested{false},battery_valid{true},restart_uncertain{false};
+static std::atomic<int> supply_source{0};
+static std::atomic<const char*> lte_text{"none"};
 static uint64_t clock_ms=5000;
 [[maybe_unused]] static uint64_t now_ms(){return clock_ms;}
 struct httpd_req_t{std::string body;};
@@ -26,6 +31,13 @@ int main(){
  assert(r.body.find("Main battery (BMS): waiting for a CAN reading")!=std::string::npos);
  assert(r.body.find("Main battery (dashboard): waiting for a CAN reading")!=std::string::npos);
  assert(r.body.find("Automatic Off request: no timer")!=std::string::npos);
+ // Rev G: no supply indication, and the new lines come after everything the API bridge reads by wording.
+ assert(r.body.find("Supply source: not_indicated\n12 V reading: valid\nAfter restart: nothing pending\nLTE: none")!=std::string::npos);
+ assert(r.body.find("Actual heater state: unverified")<r.body.find("Supply source:"));
+ battery_valid=false;restart_uncertain=true;status(&r);
+ assert(r.body.find("12 V reading: not valid")!=std::string::npos);
+ assert(r.body.find("After restart: heat state unknown since the restart")!=std::string::npos);
+ battery_valid=true;restart_uncertain=false;
  const uint8_t half[]={0x7d,0,0,0,0,0,0,0};telemetry.receive(0x55b,half,8,false,false,1000);
  uint8_t dash[8]={};dash[4]=0xe1;telemetry.receive(0x1db,dash,8,false,false,3000);
  heat_requested=true;auto_off_seconds=899;status(&r);

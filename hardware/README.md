@@ -1,6 +1,6 @@
 > **Historical development record.** The current release is [Leafy G.5](../README.md). Use this file for context, not current ordering or wiring instructions.
 
-> **Rev A archive:** current manufacturing files are [Leafy Rev G.5](rev-g/README.md). All earlier revisions are preserved. The specifications below describe the obsolete two-layer Rev A.
+> **Rev A archive:** current manufacturing files are [Leafy Rev G.5](rev-g/README.md). A smaller, fully factory-assembled 4G redesign, [Rev H](rev-h/README.md), exists as design files prepared for ordering (not built or tested). All earlier revisions are preserved. The specifications below describe the obsolete two-layer Rev A.
 
 # Leaf Heat — custom Wi-Fi board, Rev A
 

@@ -94,4 +94,63 @@ if (existsSync(implementation)) {
   finish(new Response('accepted',{status:202}));await first;
  });
 
+ // ---- Review of 12 December 2026, points 11 and 12 (local bridge).
+ test('status carries its age, its freshness limit and the board countdown; older firmware gives no countdown',async t=>{
+  let extra={heatRequested:true,autoOffSeconds:731};
+  const f=fixture(t,()=>Response.json({schemaVersion:1,uptimeMs:1,canWriteEnabled:true,protectedSupplyMv:12900,requestBusy:false,heatRequested:false,lastCommandError:0,socTenths:null,socAgeMs:null,telemetryEnabled:true,...extra}));
+  let r=(await f.request('GET','/v1/status')).body;
+  assert.equal(r.observedAgeSeconds,0,'the local bridge reads the board on every request');assert.equal(r.staleAfterSeconds,15);
+  assert.equal(r.heater.autoOffSeconds,731);assert.equal(r.heater.actualState,'unknown');
+  extra={heatRequested:true};assert.equal((await f.request('GET','/v1/status')).body.heater.autoOffSeconds,null);
+  extra={heatRequested:false,autoOffSeconds:-1};assert.equal((await f.request('GET','/v1/status')).body.heater.autoOffSeconds,null);
+  extra={heatRequested:true,autoOffSeconds:0};assert.equal((await f.request('GET','/v1/status')).body.heater.autoOffSeconds,0,'0 means the timer has run out');
+ });
+ test('a plain On tells the board to start only if idle; extend and Off do not',async t=>{
+  const f=fixture(t);
+  await f.command('on');assert.equal(f.calls[0].options.headers['X-Leaf-Only-If-Idle'],'1');
+  await f.command('off');assert.equal(f.calls[1].options.headers['X-Leaf-Only-If-Idle'],undefined);
+  f.advance(4000);
+  await f.request('POST','/v1/heater/commands',{action:'on',issuedAt:new Date(Date.parse('2026-11-16T12:00:04Z')).toISOString(),extend:true},{'idempotency-key':randomUUID()});
+  assert.ok(f.calls[2].url.endsWith('/api/on'));assert.equal(f.calls[2].options.headers['X-Leaf-Only-If-Idle'],undefined);
+ });
+ test('local bridge: an On is not kept on its way to the board past its 10 s; Off keeps the normal timeout',async t=>{
+  // A board that never answers: the request ends only when the server gives it up.
+  // The interval keeps the test's event loop alive: the server's own timeout timer does not.
+  const hang=(url,options)=>new Promise((resolve,reject)=>{const alive=setInterval(()=>{},50);options.signal.addEventListener('abort',()=>{clearInterval(alive);reject(Error('aborted'));});});
+  const f=fixture(t,hang);
+  let started=Date.now();
+  const on=await f.request('POST','/v1/heater/commands',{action:'on',issuedAt:new Date(Date.parse('2026-11-16T12:00:00Z')-9700).toISOString()},{'idempotency-key':randomUUID()});
+  assert.equal(on.body.outcome,'unknown');assert.ok(Date.now()-started<1500,'given up after the 300 ms the On had left, not after 3.5 s');
+  started=Date.now();
+  const off=await f.request('POST','/v1/heater/commands',{action:'off',issuedAt:new Date(Date.parse('2026-11-16T12:00:00Z')-9700).toISOString()},{'idempotency-key':randomUUID()});
+  assert.equal(off.body.outcome,'unknown');assert.ok(Date.now()-started>=3000,'Off is not cut short by its age');
+ });
+ test('a board that refuses On because heat is already requested is reported with that reason',async t=>{
+  const f=fixture(t,()=>new Response('Heat is already requested.',{status:409,headers:{'X-Leaf-Reason':'already_requested'}}));
+  const r=await f.command('on');assert.equal(r.status,409);assert.equal(r.body.outcome,'rejected');assert.equal(r.body.reason,'already_requested');
+ });
+
+ // ---- Review of 12 December 2026, point 07: the board says where its power comes from (Rev H.4 firmware).
+ test('a board on USB power that refuses On is reported with its own reason and a text that names it',async t=>{
+  for(const [reason,word] of [['usb_power','USB'],['supply_unknown','cannot tell'],['bench_mode','bench']]){
+   const f=fixture(t,()=>new Response('locked',{status:409,headers:{'X-Leaf-Reason':reason}}));
+   const r=await f.command('on');
+   assert.equal(r.status,409);assert.equal(r.body.outcome,'rejected');assert.equal(r.body.reason,reason);
+   assert.ok(r.body.message.includes(word),r.body.message);assert.ok(r.body.message.includes('Nothing was sent'));
+  }
+  const f=fixture(t,()=>new Response('x',{status:409,headers:{'X-Leaf-Reason':'made_up'}}));
+  assert.equal((await f.command('on')).body.reason,undefined,'a reason the server does not know is dropped');
+ });
+ test('status passes on the supply source, the validity of the 12 V reading, a restart during heating and the modem state',async t=>{
+  let extra={batteryValid:false,supplySource:'usb',uncertainAfterRestart:true,lte:'off_usb'};
+  const f=fixture(t,()=>Response.json({schemaVersion:1,uptimeMs:1,canWriteEnabled:true,protectedSupplyMv:0,requestBusy:false,heatRequested:false,lastCommandError:0,socTenths:null,socAgeMs:null,telemetryEnabled:true,...extra}));
+  let r=(await f.request('GET','/v1/status')).body;
+  assert.deepEqual(r.supply,{source:'usb',batteryValid:false});assert.equal(r.uncertainAfterRestart,true);assert.equal(r.lte,'off_usb');
+  assert.equal(r.protectedSupplyVolts,null);
+  extra={};r=(await f.request('GET','/v1/status')).body;
+  assert.deepEqual(r.supply,{source:null,batteryValid:null},'older firmware: not reported');assert.equal(r.uncertainAfterRestart,false);assert.equal(r.lte,null);
+  extra={supplySource:'<script>',batteryValid:'yes',lte:'A B'};r=(await f.request('GET','/v1/status')).body;
+  assert.deepEqual(r.supply,{source:null,batteryValid:null},'values outside the documented set are dropped');assert.equal(r.lte,null);
+ });
+
 }

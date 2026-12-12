@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Leafy local vehicle API",
-    "version": "1.0.0",
-    "description": "One-car private-network bridge. A command acceptance never confirms actual heating. No offline command queue. Main-battery SOC requires updated firmware and an awake CAN bus."
+    "version": "1.2.0",
+    "description": "One-car bridge between the Leafy app and the board, on a private network or in relay mode. A command acceptance never confirms actual heating. No offline command queue. An On request has one 10-second expiry from the user's tap to the board and is never replayed; Off has no expiry on the way. Main-battery SOC requires updated firmware and an awake CAN bus. Fields marked 'since 1.1.0' or 'since 1.2.0' are absent on older servers: clients must treat them as optional."
   },
   "servers": [
     {
@@ -23,7 +23,7 @@
         "summary": "Read voltage and traction-battery SOC with freshness",
         "responses": {
           "200": {
-            "description": "Live board status; battery sample itself may be old.",
+            "description": "The board's status as of observedAt. In relay mode that can be up to staleAfterSeconds old; the battery sample itself may be older still.",
             "content": {
               "application/json": {
                 "schema": {
@@ -140,7 +140,7 @@
             }
           },
           "409": {
-            "description": "Delivery busy/idempotency conflict (Error), or board rejection (CommandResult).",
+            "description": "Delivery busy/idempotency conflict (Error), or a rejection (CommandResult): the board refused, the On expired on the way (reason expired), or heat was already requested (reason already_requested). Nothing was sent to the car.",
             "content": {
               "application/json": {
                 "schema": {
@@ -204,11 +204,18 @@
             }
           },
           "503": {
-            "description": "Request rejected or device unavailable. No automatic retries of heater commands.",
+            "description": "Device unavailable (Error), or in relay mode a CommandResult with outcome rejected and reason device_not_connected. Nothing was sent.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CommandResult"
+                    }
+                  ]
                 }
               }
             }
@@ -264,6 +271,154 @@
           }
         }
       }
+    },
+    "/v1/device/poll": {
+      "post": {
+        "operationId": "devicePoll",
+        "summary": "Relay mode: the board reports its status and waits for at most one command",
+        "description": "Held for up to 25 s; about 1 s while the body says a sequence is running and 5 s while it says heat is requested, so completion, failure and the Off attempt are reported promptly. The reply keeps the connection open for the next poll.",
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceStatus"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A command, or null when none arrived while the poll was held.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/DeviceCommand"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refused. The connection is closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refused. The connection is closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/commands/{id}/result": {
+      "post": {
+        "operationId": "deviceResult",
+        "summary": "Relay mode: the board's answer to the command it collected",
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refused. The connection is closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refused. The connection is closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No collected command with this ID is waiting for a result (already answered, or timed out as unknown).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -272,6 +427,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Distinct from the board control key. Keep in iOS Keychain."
+      },
+      "deviceKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Relay mode only: the board's control key (32+ characters). Never accepted on app routes."
       }
     },
     "schemas": {
@@ -286,7 +446,17 @@
           },
           "observedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the server last heard from the board: the board's last report in relay mode, this read on the local bridge. Not the time of this response."
+          },
+          "observedAgeSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Since 1.1.0. Seconds since observedAt on the server's own clock, so a client needs no agreement with the server's clock. Use this, not the time of the fetch, to judge how old the status is."
+          },
+          "staleAfterSeconds": {
+            "type": "number",
+            "description": "Since 1.1.0. Do not start heat on a status older than this. 45 in relay mode (the board reports at least every 25 s and counts as connected for 45 s), 15 on the local bridge."
           },
           "protectedSupplyVolts": {
             "type": [
@@ -294,23 +464,74 @@
               "null"
             ]
           },
+          "supply": {
+            "type": "object",
+            "description": "Since 1.2.0. Where the board's power comes from, as far as it can tell (Rev H.4 boards).",
+            "properties": {
+              "source": {
+                "enum": [
+                  "car",
+                  "usb",
+                  "unknown",
+                  "bench",
+                  "not_indicated",
+                  null
+                ],
+                "description": "car: the car's 12 V supply feeds the board. usb: only the USB socket does; the board refuses heat on. unknown: the board could not read it; heat on is refused. bench: firmware built for the bench with CAN locked. not_indicated: this board cannot tell (Rev G). null: the firmware does not report it."
+              },
+              "batteryValid": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "false: the 12 V reading failed or shows no car battery, so protectedSupplyVolts is not a battery voltage. null: not reported."
+              }
+            },
+            "required": [
+              "source",
+              "batteryValid"
+            ],
+            "additionalProperties": false
+          },
+          "uncertainAfterRestart": {
+            "type": "boolean",
+            "description": "Since 1.2.0. The board restarted while heat was requested and has not yet completed an Off: whether the car is heating is not known."
+          },
+          "lte": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Since 1.2.0. State of the board's modem sequence (Rev H firmware), for diagnosis. null when not reported."
+          },
           "canWriteEnabled": {
             "type": "boolean"
           },
           "requestBusy": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "A command sequence was running at observedAt. A sequence lasts at most 3.3 s, so an older report says nothing about now."
           },
           "lastCommandError": {
-            "type": "integer"
+            "type": "integer",
+            "description": "0 = none. ESP-IDF code of the board's last command problem: 259 the request could not start or its first frames failed, 263 an On waited too long inside the board, 268 a sequence stopped before its end. Stays until the next request."
           },
           "heater": {
             "type": "object",
             "properties": {
               "requested": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Leafy's own request and timer state. Not the heater's state."
               },
               "actualState": {
                 "const": "unknown"
+              },
+              "autoOffSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Since 1.1.0. Seconds until Leafy's own timer asks the car for Off: an attempt, not a confirmed stop. 0 = the timer has run out while heat is still requested (the Off attempt failed or has not finished). null when no heat is requested or the firmware does not report it. In relay mode the server counts it down between reports but never to 0."
               }
             },
             "required": [
@@ -385,7 +606,11 @@
           "issuedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Generated at user tap; maximum age 10 seconds, maximum future skew 5 seconds."
+            "description": "Generated at user tap; maximum age 10 seconds, maximum future skew 5 seconds. For On the same 10 seconds are checked again when the board collects the command and once more on the board."
+          },
+          "extend": {
+            "type": "boolean",
+            "description": "Since 1.1.0; older servers refuse the field. true on On = the user deliberately asks to restart Leafy's 15-minute timer while heat is already requested. Without it such an On is rejected with reason already_requested. Ignored for Off."
           }
         },
         "required": [
@@ -424,6 +649,20 @@
           },
           "message": {
             "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "device_not_connected",
+              "expired",
+              "no_expiry",
+              "already_requested",
+              "not_started",
+              "send_failed",
+              "usb_power",
+              "supply_unknown",
+              "bench_mode"
+            ],
+            "description": "Present when the outcome needs a specific explanation. With outcome rejected nothing was sent to the car: device_not_connected (relay: the board was not connected), expired (On was older than 10 s when the board collected it or when it reached the board), no_expiry (the board got an On without an expiry and refused it), already_requested (heat was already requested; the timer was not restarted), not_started (the board could not start: low or unknown voltage, or a sequence was running). With outcome unknown: send_failed (the board could not send the first CAN frames; check the car). Since 1.2.0: usb_power (the board runs on USB power only and refuses heat on), supply_unknown (the board cannot tell its supply and refuses heat on), bench_mode (firmware built for the bench, CAN locked)."
           }
         },
         "required": [
@@ -452,6 +691,151 @@
             "const": false
           }
         }
+      },
+      "DeviceStatus": {
+        "type": "object",
+        "description": "The board's own /api/v1/status JSON.",
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          },
+          "uptimeMs": {
+            "type": "integer"
+          },
+          "canWriteEnabled": {
+            "type": "boolean"
+          },
+          "protectedSupplyMv": {
+            "type": "number"
+          },
+          "requestBusy": {
+            "type": "boolean"
+          },
+          "heatRequested": {
+            "type": "boolean"
+          },
+          "autoOffSeconds": {
+            "type": "integer",
+            "description": "Newer firmware only. Seconds until the board's own timer asks the car for Off; -1 = no timer, 0 = it has run out."
+          },
+          "lastCommandError": {
+            "type": "integer"
+          },
+          "socTenths": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "socAgeMs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "telemetryEnabled": {
+            "type": "boolean"
+          },
+          "telemetryError": {
+            "type": "integer"
+          },
+          "batteryValid": {
+            "type": "boolean",
+            "description": "Rev H.4 firmware. false: the 12 V conversion failed or shows no car battery."
+          },
+          "supplySource": {
+            "enum": [
+              "car",
+              "usb",
+              "unknown",
+              "bench",
+              "not_indicated"
+            ],
+            "description": "Rev H.4 firmware."
+          },
+          "uncertainAfterRestart": {
+            "type": "boolean",
+            "description": "Rev H.4 firmware."
+          },
+          "lte": {
+            "type": "string",
+            "description": "Rev H firmware: state of the modem sequence."
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "canWriteEnabled",
+          "protectedSupplyMv",
+          "requestBusy",
+          "heatRequested",
+          "lastCommandError"
+        ]
+      },
+      "DeviceCommand": {
+        "type": "object",
+        "description": "One command, handed out at most once.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "heldMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Since 1.1.0. How long the server had held this poll when it handed the command out."
+          },
+          "ttlMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Since 1.1.0, On only. Milliseconds the On had left of its 10 seconds at hand-out. The board subtracts everything of its own poll time that heldMs does not explain and refuses the On when nothing is left. A board with this firmware refuses an On without ttlMs."
+          },
+          "extend": {
+            "const": true,
+            "description": "Since 1.1.0. Present when the user deliberately restarts the timer while heat is requested."
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "DeviceResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "description": "202 started; 403 locked; 409 refused, nothing sent; 500 the first frames could not be sent (reported to the app as unknown)."
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "expired",
+              "no_expiry",
+              "already_requested",
+              "not_started",
+              "send_failed",
+              "usb_power",
+              "supply_unknown",
+              "bench_mode"
+            ],
+            "description": "Since 1.1.0. Passed on to the app in CommandResult.reason. Since 1.2.0: usb_power (the board runs on USB power only and refuses heat on), supply_unknown (the board cannot tell its supply and refuses heat on), bench_mode (firmware built for the bench, CAN locked)."
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ]
       }
     }
   }

@@ -18,9 +18,10 @@ Leafy combines a custom ESP32-C3 board, a local web page and a printable enclosu
 | Inspect the current circuit | [G.5 design](hardware/rev-g/README.md), [schematic PDF](hardware/rev-g/exports/schematic.pdf), [KiCad project](hardware/rev-g/leaf-heat-v7.kicad_pro) |
 | Buy components | [Parts and costs](docs/PARTS-AND-COSTS.md) |
 | Order the PCB / partial assembly | [G.5 order guide](hardware/rev-g/ORDER-G5.md) |
+| See the next hardware draft | [Rev H.6: 4G, USB-C programming and power, 89 × 42 mm, fully factory-assembled](hardware/rev-h/README.md) — after two design reviews it is in the JLCPCB cart as five assembled boards, not paid; nothing is built. See the [order record](hardware/rev-h/ORDER-H6.md) and the [review audit log](hardware/reviews/2026-12-12/AUDIT-LOG.md) |
 | Build or test firmware | [Firmware instructions](firmware/leaf-heat/README.md) |
-| Run the iPhone app / use the API | [iOS app and simulator setup](ios/README.md), [local API server](server/README.md) |
-| Print the case | [Blender and STL files](enclosure/rev-g-v2/README.md) |
+| Run the iPhone app / use the API | [iOS app and simulator setup](ios/README.md), [API server, hosted on Railway in relay mode](server/README.md#cloud-hosting-on-railway-relay-mode) — the board needs the relay firmware flashed before the app can reach the car |
+| Print the case | [Slim v3 case, STL and Blender files](enclosure/rev-g-v3/README.md) (new, not yet printed); [previous v2 case](enclosure/rev-g-v2/README.md) |
 | Check the evidence | [Validation status](docs/VALIDATION.md) |
 
 Latest website update: [dashboard and BMS battery percentages, sample ages and Off-request countdown](docs/WEBSITE-BATTERY-2026-11-16.md). The owner has also reported successful Heat On without the charging cable; unplugged Off remains to be recorded. A native [iOS app](ios/README.md) has subsequently been built and exercised in the simulator against a fake car; physical iPhone/vehicle validation remains outstanding.
@@ -50,9 +51,12 @@ Thank you to the OVMS authors and contributors for making this work available. T
 ## Repository map
 
 - `hardware/rev-g/`: current G.5 CAD, BOMs, manufacturing files, reviews and audit tools. The internal filename `leaf-heat-v7` is intentional.
-- `firmware/leaf-heat/`: ESP-IDF firmware, settings template, 48 host checks and an isolated real-browser regression.
-- `enclosure/rev-g-v2/`: Blender source, STLs, renders and G.5 compatibility. Case renders retain their G.3 artwork provenance.
-- `server/` and `ios/`: authenticated local API bridge, OpenAPI specification, native SwiftUI app, Xcode project and simulator fixture. No cloud deployment or physical iPhone validation yet.
+- `hardware/rev-h/`: draft 4G redesign, Rev H.6 (LTE modem, smaller board, no hand soldering). Design files, checks and a numbered release for JLCPCB; that release is in the cart as five assembled boards (not paid). A firmware build exists and has never run on a board; no enclosure or built hardware yet.
+- `hardware/reviews/`: outside design reviews and what was done about each point.
+- `firmware/leaf-heat/`: ESP-IDF firmware for the G.5 board and a build for the Rev H board, settings template, 108 host checks and an isolated real-browser regression.
+- `enclosure/rev-g-v3/`: current case design for G.5 — 114 × 114 × 26 mm tray and cover, four hidden screws, generator, STLs and renders. Digital checks only; not yet printed.
+- `enclosure/rev-g-v2/`: previous, larger case with Blender source, STLs, renders and G.5 compatibility. Its renders retain their G.3 artwork provenance.
+- `server/` and `ios/`: authenticated API server for the home network or, in relay mode, for hosting behind HTTPS; OpenAPI specification, native SwiftUI app with a home-screen widget, Xcode project and simulator fixture. The hosted relay has been tested with a simulated board only; the board in the car is not connected to it.
 - `docs/`: project history, construction, costs, validation and publication notes.
 - Earlier revisions and research: development history, **not current manufacturing instructions**. Always use matching G.5 files.
 

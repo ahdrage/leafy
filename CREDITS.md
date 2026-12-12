@@ -27,6 +27,7 @@ Development used AI-assisted research, CAD scripting, firmware and documentation
 - [KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server): part of the local CAD setup, not vendored in this publication.
 - [Freerouting](https://github.com/freerouting/freerouting): routing assistance, followed by local corrections and KiCad checks.
 - [Blender](https://www.blender.org/): enclosure generation, mesh checking and renders.
+- [Inter](https://rsms.me/inter/) typeface, Copyright 2016 The Inter Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org/), as bundled with Blender: outline of the name on the v3 enclosure cover.
 - [ESP-IDF](https://github.com/espressif/esp-idf) and [PlatformIO](https://platformio.org/): firmware framework and toolchain.
 - TI, Espressif and other component manufacturers: electrical/package/layout data linked in the design review and BOM.
 - [OpenEnergyMonitor cable documentation](https://shop.openenergymonitor.com/nissan-ze0-e-nv200-obd2-ovms-cable/): passive Nissan cable pinout.
