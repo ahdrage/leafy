@@ -17,3 +17,14 @@ CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
 CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
 CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
 CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=n
+# The USB port takes the Wi-Fi list. USB does not survive light sleep, so stay awake while a computer
+# is connected to it. Nothing changes when it is not.
+CONFIG_USJ_NO_AUTO_LS_ON_CONNECTION=y
+# The WireGuard handshake runs in lwIP's task and needs more room there than the usual 3072.
+CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=6144
+# PPP itself is not used. With it on, esp_netif keeps its own data apart from that of other network
+# interfaces; without it, it takes the tunnel's private data for its own and crashes.
+CONFIG_LWIP_PPP_SUPPORT=y
+# leafy.local on Wi-Fi only.
+CONFIG_MDNS_PREDEF_NETIF_AP=n
+CONFIG_MDNS_PREDEF_NETIF_ETH=n

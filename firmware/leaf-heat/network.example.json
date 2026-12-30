@@ -1,0 +1,19 @@
+{
+  "wifi": [
+    {"ssid": "My phone", "password": "hotspot password"},
+    {"ssid": "Home", "password": "home password"},
+    {"ssid": "Home backup", "password": "backup password"},
+    {"ssid": "Work", "password": "work password"},
+    {"ssid": "Work site 2", "password": "site 2 password"}
+  ],
+  "wireguard": {
+    "private_key": "Leafy's own private key",
+    "address": "10.0.0.7/24",
+    "public_key": "the server's public key",
+    "preshared_key": "",
+    "endpoint": "vpn.example.com:51820",
+    "allowed_ips": ["10.0.0.0/24"],
+    "persistent_keepalive": 25
+  },
+  "can_log": "10.0.0.1:5577"
+}

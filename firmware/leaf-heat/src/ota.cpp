@@ -1,4 +1,5 @@
 #include "ota_service.hpp"
+#include <atomic>
 #include <cinttypes>
 #include <cstdarg>
 #include <cstdio>
@@ -31,7 +32,8 @@ const char* TAG="ota";
 RTC_NOINIT_ATTR leaf::LogRing<4096> ring;
 SemaphoreHandle_t ring_lock;
 vprintf_like_t console;
-bool pending=false,signed_app=false;
+std::atomic<bool> pending{false},receiving{false}; // receiving stays set when an accepted update restarts the board
+bool signed_app=false;
 int64_t deadline_us=0;
 bool(*authorized)(httpd_req_t*);
 leaf::OtaConditions(*conditions)();
@@ -100,6 +102,7 @@ esp_err_t upload(httpd_req_t* r){
  char* buffer=static_cast<char*>(malloc(BLOCK));
  if(!buffer)return reply(r,"500 Internal Server Error","Out of memory.");
  ESP_LOGI(TAG,"Receiving %u bytes into %s",static_cast<unsigned>(r->content_len),slot->label);
+ receiving=true;
  wifi_ps_type_t sleep=WIFI_PS_MIN_MODEM;esp_wifi_get_ps(&sleep);esp_wifi_set_ps(WIFI_PS_NONE);
  esp_ota_handle_t handle=0;bool open=false;
  const char* code="500 Internal Server Error";const char* problem=nullptr;
@@ -128,7 +131,7 @@ esp_err_t upload(httpd_req_t* r){
  else if((reason=leaf::ota_block(now()))){code="409 Conflict";problem=reason;}
  else if(esp_ota_set_boot_partition(slot)!=ESP_OK)problem="Could not select the new version.";
  if(problem){
-  esp_wifi_set_ps(sleep);ESP_LOGE(TAG,"Update rejected: %s",problem);return reply(r,code,problem);
+  receiving=false;esp_wifi_set_ps(sleep);ESP_LOGE(TAG,"Update rejected: %s",problem);return reply(r,code,problem);
  }
  ESP_LOGI(TAG,"Update accepted, restarting into %s",slot->label);
  const auto sent=reply(r,"200 OK","Update accepted. Restarting; confirm the new version.");
@@ -186,6 +189,7 @@ async function poll(){
 esp_err_t log_page(httpd_req_t* r){httpd_resp_set_type(r,"text/html");httpd_resp_set_hdr(r,"Cache-Control","no-store");return httpd_resp_send(r,LOG_PAGE,HTTPD_RESP_USE_STRLEN);}
 }
 namespace leaf_ota {
+bool in_use(){return receiving||pending;}
 void begin(){
  if(!ring.valid())ring.reset();
  ring_lock=xSemaphoreCreateMutex();assert(ring_lock);

@@ -28,6 +28,7 @@ static int twai_start(){if(fail_start)return ESP_FAIL;running=true;++starts;retu
 static int twai_stop(){running=false;return ESP_OK;}
 static int twai_driver_uninstall(){installed=false;return ESP_OK;}
 static int twai_receive(twai_message_t*m,int){if(frames.empty())return ESP_ERR_TIMEOUT;*m=frames.back();frames.pop_back();return ESP_OK;}
+namespace leaf_can_log{static void record(unsigned,unsigned,bool,bool,unsigned,const uint8_t*){} static void tick(){}}
 #include "passive_can.inc"
 int main(){
  passive_tick();assert(passive_started&&running&&standby==0&&starts==1);

@@ -2,6 +2,9 @@
 #include "ota_service.hpp"
 #include "supply.hpp"
 #include "telemetry.hpp"
+#include "wifi_service.hpp"
+#include "tunnel_service.hpp"
+#include "can_log_service.hpp"
 #if __has_include("settings.hpp")
 #include "settings.hpp"
 #else
@@ -46,6 +49,13 @@
 #endif
 static_assert(!(LEAF_CAN_LISTEN_ONLY && LEAF_CAN_WRITE_ENABLED),
               "Receive-only diagnostics must not enable CAN writes");
+#if LEAF_BOARD_REV_H // no Car-CAN transceiver on the 4G board: the setting is ignored
+#undef LEAF_CAR_CAN_LISTEN
+#endif
+#ifndef LEAF_CAR_CAN_LISTEN
+#define LEAF_CAR_CAN_LISTEN false
+#endif
+static_assert(!LEAF_CAR_CAN_LISTEN||LEAF_CAN_LISTEN_ONLY,"Car-CAN needs receive-only mode");
 
 #ifndef LEAF_TELEMETRY_ENABLED
 #define LEAF_TELEMETRY_ENABLED true
@@ -113,18 +123,17 @@ enum RequestOutcome{
 static std::atomic<unsigned> requests_handled{0};
 static std::atomic<int> last_request_outcome{REQUEST_STARTED};
 static bool can_started=false;
-static leaf::Retry retry;
-static portMUX_TYPE retry_mux=portMUX_INITIALIZER_UNLOCKED;
 static std::atomic<bool> online{false};     // Wi-Fi has an address.
 static std::atomic<bool> lte_online{false}; // Rev H: PPP over the modem has an address.
 static bool connected(){return online||lte_online;}
-static esp_timer_handle_t reconnect_timer;
 static adc_oneshot_unit_handle_t adc;
 static adc_cali_handle_t calibration=nullptr;
 #if LEAF_CAN_LISTEN_ONLY
 static std::atomic<bool> listen_running{false};
 static std::atomic<unsigned> listen_frames{0},listen_last_id{0},listen_bus_errors{0},listen_dropped{0};
 static std::atomic<int> listen_error{0};
+static std::atomic<unsigned> listen_bus_frames[2]; // EV-CAN, Car-CAN
+static constexpr gpio_num_t CAN_SEL=GPIO_NUM_10;   // OBD-II plug-in board: which transceiver is heard
 #endif
 
 // One task owns both CAN modes. HTTP only reads the protected telemetry snapshot.
@@ -144,6 +153,7 @@ static void telemetry_drain(){
   const auto err=twai_receive(&m,0);
   if(err==ESP_ERR_TIMEOUT)break;
   if(err!=ESP_OK){telemetry_error=err;passive_stop();break;}
+  leaf_can_log::record(0,m.identifier,m.extd,m.rtr,m.data_length_code,m.data);
   const auto at=now_ms();
   portENTER_CRITICAL(&telemetry_mux);
   telemetry.receive(m.identifier,m.data,m.data_length_code,m.extd,m.rtr,at);
@@ -151,6 +161,7 @@ static void telemetry_drain(){
  }
 }
 static void passive_tick(){
+ leaf_can_log::tick();
  if(can_started)return;
  const auto now=now_ms();
  if(passive_started){
@@ -271,10 +282,16 @@ static const char* supply_block(){return leaf::on_block(static_cast<leaf::Source
  nvs_close(h);return err;
 }
 #if LEAF_CAN_LISTEN_ONLY
+static constexpr uint64_t LISTEN_TURN_MS=1000,LISTEN_SILENT_MS=150;
+static int listen_bus=0;             // 0 EV-CAN, 1 Car-CAN
+static uint64_t listen_turn=0;       // when this turn began
+static bool listen_heard=false;      // anything during this turn
 static esp_err_t listen_start(){
  gpio_set_level(STB,1);
+ listen_bus=0;listen_heard=false;listen_turn=now_ms();
+ if(LEAF_CAR_CAN_LISTEN)gpio_set_level(CAN_SEL,0);
  twai_general_config_t g=TWAI_GENERAL_CONFIG_DEFAULT(TX,RX,TWAI_MODE_LISTEN_ONLY);
- g.tx_queue_len=0;g.rx_queue_len=128;
+ g.tx_queue_len=0;g.rx_queue_len=512; // 150 ms of a full bus, while the radio has the processor
  twai_timing_config_t timing=TWAI_TIMING_CONFIG_500KBITS();
  twai_filter_config_t filter=TWAI_FILTER_CONFIG_ACCEPT_ALL();
  auto err=twai_driver_install(&g,&timing,&filter);
@@ -285,18 +302,32 @@ static esp_err_t listen_start(){
  gpio_set_level(STB,0);esp_rom_delay_us(100);listen_running=true;
  return ESP_OK;
 }
+// Car-CAN's transceiver stays in standby: it still receives there, and cannot drive the bus.
+static void listen_take_turns(){
+ if(!LEAF_CAR_CAN_LISTEN||!listen_running||now_ms()-listen_turn<(listen_heard?LISTEN_TURN_MS:LISTEN_SILENT_MS))return;
+ // Stopped while switching, so that no half frame is read. At most the frame on the wire is lost.
+ auto err=twai_stop();
+ if(err==ESP_OK){listen_bus^=1;gpio_set_level(CAN_SEL,listen_bus);err=twai_start();}
+ if(err!=ESP_OK){listen_error=err;gpio_set_level(STB,1);twai_driver_uninstall();listen_running=false;return;}
+ listen_heard=false;listen_turn=now_ms();
+}
 static void listen_poll(){
- if(!listen_running)return;
+ leaf_can_log::tick();
+ if(!listen_running){vTaskDelay(1);return;}
  twai_message_t message{};
  for(unsigned i=0;i<128;i++){
-  auto err=twai_receive(&message,0);
+  // Waiting for the first frame, instead of between rounds, gives each its own time in the log.
+  auto err=twai_receive(&message,i?0:1);
   if(err==ESP_ERR_TIMEOUT)break;
   if(err!=ESP_OK){
    listen_error=err;gpio_set_level(STB,1);twai_stop();twai_driver_uninstall();
    listen_running=false;return;
   }
   ++listen_frames;listen_last_id=message.identifier;
+  ++listen_bus_frames[listen_bus];listen_heard=true;
+  leaf_can_log::record(listen_bus,message.identifier,message.extd,message.rtr,message.data_length_code,message.data);
 #if LEAF_TELEMETRY_ENABLED
+  if(listen_bus)continue; // the same id means something else on Car-CAN
   const auto at=now_ms();
   portENTER_CRITICAL(&telemetry_mux);
   telemetry.receive(message.identifier,message.data,message.data_length_code,message.extd,message.rtr,at);
@@ -313,7 +344,7 @@ static void listen_task(void*){
  ESP_LOGI(TAG,"CAN receive-only diagnostic: start=%d; 500 kbit/s; no TX/ACK/error frames",err);
  uint64_t sample_due=0,report_due=0;
  while(true){
-  listen_poll();auto now=now_ms();
+  listen_poll();listen_take_turns();auto now=now_ms();
   if(now>=sample_due){
    // Sent nowhere in this mode; the status still says whether the reading is valid and where power comes from.
    sample_due=now+(supply_fast()?100:1000);const leaf::Reading v=read_vpwr();vpwr_mv=v.mv;
@@ -324,7 +355,6 @@ static void listen_task(void*){
    ESP_LOGI(TAG,"CAN listen: running=%d frames=%u last_id=0x%03X bus_errors=%u dropped=%u error=%d VPWR=%.2f V",
     listen_running.load(),listen_frames.load(),listen_last_id.load(),listen_bus_errors.load(),listen_dropped.load(),listen_error.load(),vpwr_mv/1000.0);
   }
-  vTaskDelay(1);
  }
 }
 #endif
@@ -405,23 +435,6 @@ static void listen_task(void*){
   if(!control.busy())can_stop();
 #endif
   vTaskDelay(pdMS_TO_TICKS(20));
- }
-}
-static void schedule_reconnect(){
- if(online)return;
- portENTER_CRITICAL(&retry_mux);auto delay=retry.next_ms();portEXIT_CRITICAL(&retry_mux);
- esp_timer_stop(reconnect_timer);
- esp_timer_start_once(reconnect_timer,static_cast<uint64_t>(delay)*1000);
-}
-static void reconnect(void*){if(!online&&esp_wifi_connect()!=ESP_OK)schedule_reconnect();}
-static void wifi_event(void*,esp_event_base_t base,int32_t id,void* data){
- if(base==WIFI_EVENT&&id==WIFI_EVENT_STA_START)reconnect(nullptr);
- else if(base==WIFI_EVENT&&id==WIFI_EVENT_STA_DISCONNECTED){online=false;schedule_reconnect();}
- else if(base==IP_EVENT&&id==IP_EVENT_STA_GOT_IP){
-  online=true;esp_timer_stop(reconnect_timer);
-  portENTER_CRITICAL(&retry_mux);retry.connected();portEXIT_CRITICAL(&retry_mux);
-  auto* e=static_cast<ip_event_got_ip_t*>(data);
-  ESP_LOGI(TAG,"Open http://" IPSTR " (reserve this address in your router)",IP2STR(&e->ip_info.ip));
  }
 }
 static const char PAGE[]=R"HTML(<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leafy</title><style>body{font:18px system-ui;max-width:34em;margin:3em auto;padding:1em}button,input{font:inherit;padding:.7em;margin:.3em}pre{white-space:pre-wrap}#result,#keyStatus{white-space:pre-wrap}small{display:block}</style><h1>Leafy</h1><p>Connected locally. Commands do not confirm the car's actual heater state.</p><label for="key">Control key</label><br><input id="key" type="password" placeholder="Control key" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="saveKey" type="button">Save key for this tab</button><button id="forgetKey" type="button">Forget key</button><small>Stored in this browser tab's session, not permanently. Saving checks the key without controlling the heater.</small><p id="keyStatus" role="status"></p><p><button id="on" type="button">Heat on</button><button id="off" type="button">Heat off</button></p><p id="result" role="status"></p><pre id="status"></pre><script>
@@ -532,15 +545,22 @@ static esp_err_t status(httpd_req_t*r){
  else if(remaining==0)snprintf(timer,sizeof(timer),"Automatic Off request: timer elapsed; verify heater in car");
  else snprintf(timer,sizeof(timer),"Automatic Off request: in %02d:%02d (local timer)",remaining/60,remaining%60);
  // New lines go at the end: the API bridge reads the earlier ones by their exact wording.
- char out[1024];snprintf(out,sizeof(out),"%s\n%s\nBMS percentage may differ from the dashboard.\nBattery reader error: %d\n\nCAN controls: %s\nProtected supply: %.2f V (after input diode)\nRequest sequence: %s\nLocal heat request / timer: %s\n%s\nLast command error: %d\nActual heater state: unverified\n\nSupply source: %s\n12 V reading: %s\nAfter restart: %s\nLTE: %s",
+ char out[1280];snprintf(out,sizeof(out),"%s\n%s\nBMS percentage may differ from the dashboard.\nBattery reader error: %d\n\nCAN controls: %s\nProtected supply: %.2f V (after input diode)\nRequest sequence: %s\nLocal heat request / timer: %s\n%s\nLast command error: %d\nActual heater state: unverified\n\nSupply source: %s\n12 V reading: %s\nAfter restart: %s\nLTE: %s",
   dashboard,battery,telemetry_error.load(),LEAF_CAN_WRITE_ENABLED?"enabled":"locked for commissioning",vpwr_mv/1000.0,busy?"running":"idle",heat_requested?"active or outcome uncertain":"none",timer,last_error.load(),
   leaf::source_name(static_cast<leaf::Source>(supply_source.load()),LEAF_BOARD_REV_H,LEAF_BENCH_MODE),
   battery_valid?"valid":"not valid (failed, or no car battery)",
   restart_uncertain?"heat state unknown since the restart; one Off is sent when possible":"nothing pending",lte_text.load());
 #if LEAF_CAN_LISTEN_ONLY
- snprintf(out,sizeof(out),"CAN controls: locked; RECEIVE-ONLY diagnostic\nProtected supply: %.2f V (after input diode)\nListener: %s\nReceived frames: %u\nLast CAN ID: 0x%03X\nBus errors: %u\nDropped frames: %u\nListener error: %d\nNo transmitted frames, ACKs or error frames.\nActual heater state: unverified",
-  vpwr_mv/1000.0,listen_running?"running":"stopped",listen_frames.load(),listen_last_id.load(),listen_bus_errors.load(),listen_dropped.load(),listen_error.load());
+ char car_frames[12]="off";if(LEAF_CAR_CAN_LISTEN)snprintf(car_frames,sizeof(car_frames),"%u",listen_bus_frames[1].load());
+ snprintf(out,sizeof(out),"CAN controls: locked; RECEIVE-ONLY diagnostic\nProtected supply: %.2f V (after input diode)\nListener: %s\nReceived frames: %u (EV-CAN %u, Car-CAN %s)\nLast CAN ID: 0x%03X\nBus errors: %u\nDropped frames: %u\nListener error: %d\nNo transmitted frames, ACKs or error frames.\nActual heater state: unverified",
+  vpwr_mv/1000.0,listen_running?"running":"stopped",listen_frames.load(),listen_bus_frames[0].load(),car_frames,listen_last_id.load(),listen_bus_errors.load(),listen_dropped.load(),listen_error.load());
 #endif
+ char network[128];leaf_wifi::describe(network,sizeof(network));
+ const size_t used=strlen(out);snprintf(out+used,sizeof(out)-used,"\nWi-Fi: %s",network);
+ leaf_tunnel::describe(network,sizeof(network));
+ const size_t wifi_end=strlen(out);snprintf(out+wifi_end,sizeof(out)-wifi_end,"\nWireGuard: %s",network);
+ leaf_can_log::describe(network,sizeof(network));
+ const size_t tunnel_end=strlen(out);snprintf(out+tunnel_end,sizeof(out)-tunnel_end,"\nCAN log: %s",network);
  httpd_resp_set_hdr(r,"Cache-Control","no-store");return httpd_resp_send(r,out,HTTPD_RESP_USE_STRLEN);
 }
 static bool valid_control_key(httpd_req_t*r){
@@ -859,27 +879,13 @@ extern "C" void app_main(){
 #endif
  requests=xQueueCreate(1,sizeof(Request));assert(requests);
 #if LEAF_CAN_LISTEN_ONLY
+ if(LEAF_CAR_CAN_LISTEN)ESP_ERROR_CHECK(gpio_set_direction(CAN_SEL,GPIO_MODE_OUTPUT));
  ESP_ERROR_CHECK(xTaskCreate(listen_task,"leaf_listen",4096,nullptr,5,nullptr)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
 #else
  xTaskCreate(control_task,"leaf_control",4096,nullptr,5,nullptr);
 #endif
  ESP_ERROR_CHECK(esp_netif_init());ESP_ERROR_CHECK(esp_event_loop_create_default());
- auto* sta=esp_netif_create_default_wifi_sta();ESP_ERROR_CHECK(esp_netif_set_hostname(sta,"leaf-heat"));
- esp_timer_create_args_t timer{};timer.callback=reconnect;timer.name="wifi_retry";ESP_ERROR_CHECK(esp_timer_create(&timer,&reconnect_timer));
- ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT,ESP_EVENT_ANY_ID,wifi_event,nullptr));
- ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT,IP_EVENT_STA_GOT_IP,wifi_event,nullptr));
- wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();ESP_ERROR_CHECK(esp_wifi_init(&init));
- ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
- wifi_config_t cfg{};
- static_assert(sizeof(LEAF_WIFI_SSID)<=sizeof(cfg.sta.ssid),"SSID too long");
- static_assert(sizeof(LEAF_WIFI_PASSWORD)<=sizeof(cfg.sta.password),"Wi-Fi password too long");
- strncpy(reinterpret_cast<char*>(cfg.sta.ssid),LEAF_WIFI_SSID,sizeof(cfg.sta.ssid));
- strncpy(reinterpret_cast<char*>(cfg.sta.password),LEAF_WIFI_PASSWORD,sizeof(cfg.sta.password));
- cfg.sta.threshold.authmode=WIFI_AUTH_WPA2_PSK;
- ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&cfg));
- ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MIN_MODEM));
- if(strlen(LEAF_WIFI_SSID)>0)ESP_ERROR_CHECK(esp_wifi_start());
- else ESP_LOGW(TAG,"Build with local settings.hpp to join home Wi-Fi; CAN is locked by default");
+ leaf_wifi::start(online,[]{return !heat_requested&&!busy&&!leaf_ota::in_use();});
 #if LEAF_BOARD_REV_H
  lte_start();
 #endif

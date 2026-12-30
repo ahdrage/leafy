@@ -1,6 +1,6 @@
 # Rev G Leaf heat firmware
 
-Buildable ESP32-C3 prototype for the **Rev G custom board, including the current G.5**. It serves a local Heat on/Off page and stays associated with the home Wi-Fi using modem sleep and automatic light sleep. It retries indefinitely at 1, 2, 4, 8, 16, then 30-second intervals. It does not use scheduled deep sleep, deliberately disconnect Wi-Fi, or replay Heat on after reconnect/reboot.
+Buildable ESP32-C3 prototype for the **Rev G custom board, including the current G.5**. It serves a local Heat on/Off page and stays associated with the home Wi-Fi using modem sleep and automatic light sleep. It knows [several networks](#several-wi-fi-networks) and retries indefinitely at 1, 2, 4, 8, 16, then 30-second intervals. It does not use scheduled deep sleep or replay Heat on after reconnect/reboot, and leaves a working network only for one you have listed above it.
 
 **CAN writing is disabled by default in the public template.** On 15 November 2026 the explicitly enabled test unit was flashed, booted and used for owner-confirmed climate On/Off with the charging cable connected. Receive-only testing and bench observations are recorded in the [commissioning log](../../docs/COMMISSIONING-2026-11-15.md). On 16 November the owner also reported successful unplugged Heat On, and the subsequent dual-battery website image was flashed and received both signals. Unplugged Off, latest-image heater regression, physical timeout/fault tests and long-term reliability remain unverified. See [the follow-up record](../../docs/WEBSITE-BATTERY-2026-11-16.md).
 
@@ -23,7 +23,7 @@ The same sources also build the **Rev H 4G board** (`-e leaf_rev_h`). That build
    The project pins PlatformIO Espressif32 **6.12.0**, with ESP-IDF. The bundled local environment has PlatformIO 6.1.18. A default build uses empty Wi-Fi credentials and therefore cannot join a network until configured; it is a compile-check image.
 4. Power the fully assembled board from a current-limited 13.5–14 V bench supply through J1. Use a **3.3 V logic** UART adapter: TX → J3 pin 2/RX, RX → pin 3/TX, GND → pin 1. Leave the adapter's power lead insulated. Connect adapter only after board power is present; disconnect it before removing board power. There is no USB socket or UART power input.
 5. Hold BOOT, press/release RESET, release BOOT. Run `pio run -d firmware/leaf-heat -t upload --upload-port /dev/cu.YOUR_ADAPTER` using the same `PLATFORMIO_CORE_DIR` and executable as above. Choose the actual adapter port, not a guessed one. The build generates the correct bootloader/partition/application offsets; do not flash the application alone at address zero.
-6. Read the 115200-baud serial log for the IP address. Reserve that IP in the router and bookmark `http://ADDRESS/`. Hostname is `leaf-heat`, but `.local` discovery is not implemented. Both phone/computer and car must be on the same LAN without guest/client isolation. The page has no cloud or Internet dependencies.
+6. Read the 115200-baud serial log for the IP address. Reserve that IP in the router and bookmark `http://ADDRESS/`. On the same network it also answers to `http://leafy.local`; many routers show it as `leaf-heat`. Both phone/computer and car must be on the same LAN without guest/client isolation. The page has no cloud or Internet dependencies.
 7. Only after the wiring, TCU and bench CAN checks in the hardware guide pass, explicitly enable CAN writing, rebuild and flash. Test beside the car before relying on remote heating.
 
 ## Updates over Wi-Fi
@@ -40,7 +40,7 @@ python leafy.py status
 python leafy.py log --follow       # the board's log; also at http://ADDRESS/log
 ```
 
-The board is found as `leaf-heat`; use `--host ADDRESS` or `LEAFY_HOST` if the router does not resolve that name. If you built an older version before, delete `sdkconfig.leaf_rev_g` first, so that the new defaults are used.
+The board is found as `leafy.local` or `leaf-heat`; use `--host ADDRESS` or `LEAFY_HOST` if neither name works. If you built an older version before, delete `sdkconfig.leaf_rev_g` and `sdkconfig.leaf_rev_h` first, so that the new defaults are used.
 
 What the board does:
 
@@ -58,6 +58,89 @@ Limits:
 - The log is kept in memory (the last 4 kB) and survives a crash or restart, but not a power loss. Reading it needs the control key.
 
 API, all with the `X-Leaf-Key` header: `GET /api/ota` (JSON state), `POST /api/ota` (the signed file as body), `POST /api/ota/confirm`, `GET /api/log?from=N` (`X-Log-Next` gives the next N).
+
+## Several Wi-Fi networks
+
+The board can keep up to eight networks, for instance a phone hotspot, home and work. They are stored in its flash and survive restarts, power loss and firmware updates. The list goes in over USB, never over the network:
+
+```sh
+cd firmware/leaf-heat
+cp network.example.json network.json     # git ignores network.json
+# fill it in, most preferred network first; remove "wireguard" to do without a tunnel
+python leafy.py network --port COM9
+python leafy.py network --port COM9 --list    # without passwords and keys, they are never sent back
+```
+
+`network.json` holds everything about the network: the Wi-Fi list and the [WireGuard tunnel](#wireguard-tunnel). Storing it replaces all that was stored before, and takes effect at once. If one part of it is unusable, nothing is stored.
+
+The web page shows which network is in use, its signal and address, and the state of the tunnel.
+
+How the board chooses:
+
+- **Order decides, not signal.** It joins the first listed network it can see. The network in `settings.hpp` comes last, as a way back in; it may be left empty.
+- **It looks for a better one every five minutes** (`LEAF_WIFI_LOOK_SECONDS`) while it is on a lower one, and moves if the signal is usable. It stays put while heat is requested, a command runs, or a firmware update is arriving or unconfirmed.
+- **A network that fails is set aside** for 1 minute, then 2, 4, 8 and 15, so a wrong password does not block the others. After three failures in a row the board no longer leaves a working network to try it.
+
+Good to know:
+
+- Only 2.4 GHz. On an iPhone hotspot, turn on *Maximise Compatibility*. The name must match exactly, including a curly apostrophe.
+- With the phone listed first, the board moves to it at home too if the hotspot is on, and is then not on the home network.
+- Networks without a password are refused, because the control key travels unencrypted. Networks that ask for a user name (Enterprise) or a login page are not supported.
+- The passwords are stored unencrypted. Someone with the board in hand can read them; prefer a guest network at work.
+- Looking for networks costs some current. It is **not measured**.
+- `leafy.local` works only on the same network, not through a VPN, and some workplaces block it. Set `LEAF_MDNS_NAME` in `settings.hpp` to change the name.
+- The list needs the chip's own USB port, as on the [OBD-II plug-in board](../../hardware/obd-plug/README.md). Boards without it (G.5, Rev H) use the one network in `settings.hpp`.
+
+Tested on the board on 30 December 2026: refused bad lists, restart with an absent network first, a wrong password in the list, moving to a preferred network while connected to another, and falling back to the next one when a phone hotspot is turned off.
+
+## WireGuard tunnel
+
+With a `wireguard` section in `network.json`, the board connects to your WireGuard server whenever its Wi-Fi has internet, whichever network that is. The web page and `leafy.py --host 10.0.0.7` then work from everywhere in the tunnel, and what passes through it is encrypted.
+
+1. Fill in `address` (a free one in the tunnel), and the server's `public_key`, `endpoint` and `allowed_ips`.
+2. `python leafy.py wg-key` makes the board's private key in `network.json` and prints the `[Peer]` block to add to the server, usually in `/etc/wireguard/wg0.conf`. An existing key is kept.
+3. `python leafy.py network --port COM9`, and check with `--list`.
+
+Good to know:
+
+- **It needs the time.** A WireGuard server refuses a client whose clock has gone backwards, so the board asks `pool.ntp.org` before it connects. A network that blocks NTP (UDP 123) or the tunnel's own UDP port gives no tunnel. Without a tunnel configured, the board does not contact a time server.
+- `allowed_ips` are the addresses that may reach the board, at most four ranges. The board sends nothing else through the tunnel; it is not a way to the internet.
+- IPv4 only. If the Wi-Fi uses the same address range as the tunnel, one of them will not work.
+- The board's web page also stays open on the local Wi-Fi, unencrypted. Use the tunnel address on networks you do not trust.
+- If the board crashes three times in a row with the tunnel on, it leaves the tunnel off, so that the heater control stays available. Cycle the power or store the settings again to retry.
+- After three minutes without an answer it starts again and looks up the server's name anew.
+- The private key is stored unencrypted in the board. Give the board its own key, so that you can remove it from the server alone.
+- The tunnel wakes the chip several times a second and sends a packet every 25 seconds (`persistent_keepalive`). The extra current is **not measured**.
+- It uses [esphome/wireguard](https://github.com/esphome-libs/wireguard) 0.4.9 (BSD-3-Clause).
+
+Tested on the board on 30 December 2026 through a WireGuard server on the internet: ping, the web page, a complete firmware update, and connecting again by itself after the restart (up 9 seconds after start). The crash protection is tested with a build that crashes on purpose. It also works from an iPhone hotspot, over the mobile network, and in a moving car. **Not yet tested** over several days.
+
+## CAN log on a server
+
+The board can send every CAN frame it receives to a server, through the [WireGuard tunnel](#wireguard-tunnel) only. If the tunnel is down, nothing is sent another way.
+
+1. Install the receiver on the server, see [server/can-log](../../server/can-log/README.md).
+2. Add `"can_log": "10.0.0.1:5577"` to `network.json`, the server's address inside the tunnel, and store it with `leafy.py network`.
+3. For a complete log, build with `LEAF_CAN_LISTEN_ONLY true`. The board then never sends on the bus, so heating is locked. Without it, only the 1.5 seconds a minute in which the battery level is read are logged.
+
+**Both buses.** On the OBD-II plug-in board, `LEAF_CAR_CAN_LISTEN true` also logs Car-CAN (OBD pins 6 and 14). The ESP32-C3 has one CAN controller, so the board listens to each bus in turn: one second each, or 0.15 seconds if the bus is silent. **With traffic on both, about half of each is logged.** Values sent regularly are caught, short single events may not be. The battery level is read from EV-CAN only.
+
+- About a second of frames is kept while the network is slow; after that, new ones are dropped and counted. There is no resending: what the network loses is lost, and noted on the server.
+- Each frame takes about 16 bytes on the network. At 1500 frames a second that is **about 90 MB an hour**, which counts on a phone hotspot.
+- The board stays awake in this mode. Do not leave it like this in a parked car.
+
+Tested on the bench on 30 December 2026 with a Raspberry Pi on each bus, sending more than 3000 frames a second: both buses arrived on the server with the right data and bus. Of 73,688 frames received over an iPhone hotspot in one test, all reached the server; in an earlier one, before the receive queue was made longer, the hotspot lost many packets.
+
+Tested in a Nissan Leaf the same evening, receive-only, with the board in the OBD-II port during a drive of about 20 minutes out and 30 minutes back, on an iPhone hotspot:
+
+- Both buses were logged, about 1,200 frames a second together: 27 different IDs on EV-CAN and 53 on Car-CAN in the first minute. The board read the battery level from EV-CAN.
+- About 2 % of the frames were lost on the mobile network. The board itself dropped frames only at start-up, when the car woke up, and when it changed network.
+- It moved by itself from the home network to the hotspot and back. The log has a gap of about 7 seconds at the change back, and two of 7 to 8 seconds at the change to the hotspot.
+- **The first seconds after start are missing**, until the tunnel is up. Plug the board in before what you want to record.
+- With the car off, EV-CAN goes silent at once and Car-CAN after about a minute. Car-CAN wakes for a moment now and then.
+- **Not resolved:** the board lost its power twice, see the [board's README](../../hardware/obd-plug/README.md#known-limits).
+
+**Not tested:** sending on the bus from the OBD-II plug-in board, heating with it, and charging while logging.
 
 ## Relay mode
 
