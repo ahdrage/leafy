@@ -38,7 +38,7 @@ def main():
             assert first < last, name
             line = source[:first].count("\n") + 1
             (build / name).write_text(f"#line {line} {json.dumps(str(SOURCE))}\n" + source[first:last])
-        for suite in ("control_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
+        for suite in ("control_test", "ota_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
             binary = build / suite
             command = [os.environ.get("CXX", "clang++"), "-std=c++17", "-Wall", "-Wextra", "-Werror"]
             command += shlex.split(os.environ.get("CXXFLAGS", ""))

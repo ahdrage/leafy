@@ -26,6 +26,39 @@ The same sources also build the **Rev H 4G board** (`-e leaf_rev_h`). That build
 6. Read the 115200-baud serial log for the IP address. Reserve that IP in the router and bookmark `http://ADDRESS/`. Hostname is `leaf-heat`, but `.local` discovery is not implemented. Both phone/computer and car must be on the same LAN without guest/client isolation. The page has no cloud or Internet dependencies.
 7. Only after the wiring, TCU and bench CAN checks in the hardware guide pass, explicitly enable CAN writing, rebuild and flash. Test beside the car before relying on remote heating.
 
+## Updates over Wi-Fi
+
+After one USB flash with this version, new firmware can be sent over the home Wi-Fi, for instance with the board plugged into the car. `leafy.py` builds, signs, sends, waits for the restart and confirms:
+
+```sh
+python -m pip install platformio==6.1.18 esptool==5.2.0
+cd firmware/leaf-heat
+python leafy.py keygen             # once: makes ~/.leafy/ota_signing_key.pem
+python leafy.py usb --port COM9    # once: new partition table, signed firmware
+python leafy.py update             # from then on
+python leafy.py status
+python leafy.py log --follow       # the board's log; also at http://ADDRESS/log
+```
+
+The board is found as `leaf-heat`; use `--host ADDRESS` or `LEAFY_HOST` if the router does not resolve that name. If you built an older version before, delete `sdkconfig.leaf_rev_g` first, so that the new defaults are used.
+
+What the board does:
+
+- **Two program slots of 1.7 MB.** The new version goes into the slot that is not running. Losing power or Wi-Fi halfway leaves the running version alone.
+- **Signature required.** An image is only accepted if it is undamaged and signed with the same key as the running version, on top of the control key. The key never leaves the PC. A plain `pio run -t upload` build is unsigned: it runs, but refuses updates over Wi-Fi.
+- **Goes back by itself.** A new version that crashes, or that `leafy.py` has not reached and confirmed within five minutes, is replaced by the previous one.
+- **Refused at a bad time:** while heat is requested or a command runs, below `LEAF_MIN_HEAT_VPWR`, or before the last update is confirmed. On USB with nothing on the 12 V input it is allowed.
+
+Limits:
+
+- Going back covers a version that does not start or does not get onto the network. **It cannot see wrong behaviour on the CAN bus.** Test such changes on the bench first.
+- An older signed version is accepted too; there is no protection against going backwards.
+- Losing the signing key means one USB flash with a new one. No eFuses are burned, so USB flashing always works; it also means someone with the board in hand can flash it.
+- HTTP is unencrypted, and the firmware file contains the Wi-Fi password and control key. Use it on the home network or through a VPN into it, never through port forwarding. Do not share built `.bin` files.
+- The log is kept in memory (the last 4 kB) and survives a crash or restart, but not a power loss. Reading it needs the control key.
+
+API, all with the `X-Leaf-Key` header: `GET /api/ota` (JSON state), `POST /api/ota` (the signed file as body), `POST /api/ota/confirm`, `GET /api/log?from=N` (`X-Log-Next` gives the next N).
+
 ## Relay mode
 
 Set `LEAF_RELAY_URL` in private `include/settings.hpp` to the server's HTTPS address, for example `"https://your-app.up.railway.app"` (no trailing slash). The board then connects out to the [Leafy server in relay mode](../../server/README.md#cloud-hosting-on-railway-relay-mode), so the iPhone app works away from home. The local web page keeps working unchanged.
@@ -33,7 +66,7 @@ Set `LEAF_RELAY_URL` in private `include/settings.hpp` to the server's HTTPS add
 - `LEAF_CONTROL_KEY` must be at least 32 characters and match the server's `LEAFY_DEVICE_KEY`; otherwise the relay stays off and the log says so.
 - The board holds one HTTPS request open for up to 25 s at a time. Commands from the server go through the same `submit()` checks and one-slot queue as `/api/on` and `/api/off`. A command is never run twice.
 - When a poll fails, the board waits 5 s, doubling to at most 60 s.
-- With the HTTPS client the image is about 1.1 MB, so the project now uses ESP-IDF's `partitions_singleapp_large.csv` (1.5 MB app). **Flash the full build** with `-t upload`, which writes bootloader, partition table and app. Flashing only the app at the old offsets will not boot.
+- With the HTTPS client the image is about 1.1 MB, so the project now uses ESP-IDF's `partitions_two_ota_large.csv` (two 1.7 MB apps, see [Updates over Wi-Fi](#updates-over-wi-fi)). **Flash the full build** with `-t upload`, which writes bootloader, partition table and app. Flashing only the app at the old offsets will not boot.
 - **Not yet measured:** current draw with the relay running, and behaviour on the real router. The open TLS connection and a request every 25 s add some load to the 4–9 mA observed before. See [what to measure](#parked-consumption-with-the-relay-what-to-measure).
 
 ### Changes of 12 December 2026 (not flashed, not tested on the board)

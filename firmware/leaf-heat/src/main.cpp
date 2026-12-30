@@ -1,4 +1,5 @@
 #include "control.hpp"
+#include "ota_service.hpp"
 #include "supply.hpp"
 #include "telemetry.hpp"
 #if __has_include("settings.hpp")
@@ -836,6 +837,7 @@ extern "C" void app_main(){
  gpio_config_t inputs{};inputs.pin_bit_mask=BIT64(MODEM_DTR)|BIT64(MODEM_RI);inputs.mode=GPIO_MODE_INPUT;
  ESP_ERROR_CHECK(gpio_config(&inputs));
 #endif
+ leaf_ota::begin();
  auto err=nvs_flash_init();
  if(err==ESP_ERR_NVS_NO_FREE_PAGES||err==ESP_ERR_NVS_NEW_VERSION_FOUND){ESP_ERROR_CHECK(nvs_flash_erase());err=nvs_flash_init();}
  ESP_ERROR_CHECK(err);
@@ -881,13 +883,17 @@ extern "C" void app_main(){
 #if LEAF_BOARD_REV_H
  lte_start();
 #endif
- httpd_config_t http=HTTPD_DEFAULT_CONFIG();http.lru_purge_enable=true;httpd_handle_t server;
+ httpd_config_t http=HTTPD_DEFAULT_CONFIG();http.lru_purge_enable=true;http.max_uri_handlers=6+leaf_ota::ROUTES;http.stack_size=8192;httpd_handle_t server;
 #if LEAF_BOARD_REV_H
  http.open_fn=http_open;
 #endif
  ESP_ERROR_CHECK(httpd_start(&server,&http));
  httpd_uri_t routes[]={{"/",HTTP_GET,home,nullptr},{"/api/status",HTTP_GET,status,nullptr},{"/api/v1/status",HTTP_GET,json_status,nullptr},{"/api/auth",HTTP_GET,auth_check,nullptr},{"/api/on",HTTP_POST,command,nullptr},{"/api/off",HTTP_POST,command,nullptr}};
  for(auto& route:routes)ESP_ERROR_CHECK(httpd_register_uri_handler(server,&route));
+ leaf_ota::attach(server,valid_control_key,[]{
+  leaf::OtaConditions c;c.heat_requested=heat_requested;c.busy=busy;c.vpwr_mv=vpwr_mv;
+  c.min_vpwr_mv=static_cast<int>(LEAF_MIN_HEAT_VPWR*1000);return c;
+ },[]{gpio_set_level(STB,1);});
  static_assert(sizeof(LEAF_RELAY_URL)<160,"Relay URL too long");
  if(strlen(LEAF_RELAY_URL)>0&&strlen(LEAF_CONTROL_KEY)>=32)xTaskCreate(relay_task,"leaf_relay",8192,nullptr,4,nullptr);
  else if(strlen(LEAF_RELAY_URL)>0)ESP_LOGE(TAG,"Relay disabled: the control key must be at least 32 characters");

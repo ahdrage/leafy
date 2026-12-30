@@ -41,3 +41,4 @@ firmware/leaf-heat/include/settings.hpp
 /ios/*.xcresult/
 /ios/Leafy.xcodeproj/xcuserdata/
 *.xcuserstate
+.browser*/
