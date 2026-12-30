@@ -1,0 +1,1752 @@
+{
+  "description_nb": "Fotoanslag for OBD-II-hus. Ikke produksjonsmål. Ingen CAD eller DXF.",
+  "units": "mm",
+  "coordinates_nb": {
+    "view": "Se inn i bunnen med kontakt ned i bildet. Speil løst lokk i X etter at fronten er rotert ned.",
+    "origin": "Midt på forlenget ytre front i skjøteplanet.",
+    "x": "Positiv mot høyre.",
+    "y": "Positiv fra kontakten mot lukket ende.",
+    "z": "Positiv fra bunn mot lokk.",
+    "local_offsets": "post_rim_offset er positiv ut av egen halvdel. Lokkets lokale fortegn må snus i felles Z.",
+    "suffixes": "fl = foran venstre, fr = foran høyre, rl = bak venstre, rr = bak høyre."
+  },
+  "uncertainty_nb": "tolerance_mm er plausibelt pluss/minus, ikke produksjonstoleranse. Null betyr uavklart eller ingen oppgitt toleranse. Felles skalafeil er korrelert.",
+  "counts": {
+    "posts_per_half": 4,
+    "floor_ports": 5,
+    "grip_ribs_per_side_per_half": 8,
+    "contacts_per_row": 8,
+    "visible_bend_rows": 1
+  },
+  "parameters": {
+    "grid_pitch": {
+      "value_mm": 5,
+      "tolerance_mm": 0.2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4611.jpg",
+        "img_4610.jpg"
+      ],
+      "method": "28 mm over sju delinger, korrigert for høyden på metallbøyene. Avrundet arbeidsskala.",
+      "kind": "photo_estimate",
+      "label_nb": "Ruteside"
+    },
+    "contact_pitch": {
+      "value_mm": 4,
+      "tolerance_mm": null,
+      "confidence": "high",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Oppgitt J1962-referanse. Ikke en avlesning av loddebeina.",
+      "kind": "given_reference",
+      "label_nb": "Kontaktdeling, referanse"
+    },
+    "contact_span": {
+      "value_mm": 28,
+      "tolerance_mm": null,
+      "confidence": "high",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sju ganger oppgitt deling.",
+      "kind": "given_reference",
+      "label_nb": "Første til siste kontakt"
+    },
+    "lid_length": {
+      "value_mm": 72,
+      "tolerance_mm": 3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Rettede langsider mellom ytre endeflater ved skjøten, uten plugg.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · lengde"
+    },
+    "lid_width": {
+      "value_mm": 46,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Tverrmål ved skjøten uten ribber. Fremre hjørner forlenget til skjæringspunkt.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bredde"
+    },
+    "lid_height": {
+      "value_mm": 12,
+      "tolerance_mm": 1.5,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4602.jpg",
+        "img_4613.jpg"
+      ],
+      "method": "Fra ytre bredside til skjøt. Rett frontparti pluss anslått fas, uten tapper og stolper.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · skallhøyde"
+    },
+    "base_length": {
+      "value_mm": 72,
+      "tolerance_mm": 3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Rettede langsider mellom ytre endeflater ved skjøten, uten plugg.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · lengde"
+    },
+    "base_width": {
+      "value_mm": 46,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Tverrmål ved skjøten uten ribber. Fremre hjørner forlenget til skjæringspunkt.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bredde"
+    },
+    "base_height": {
+      "value_mm": 12,
+      "tolerance_mm": 1.5,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4602.jpg",
+        "img_4610.jpg",
+        "img_4613.jpg"
+      ],
+      "method": "Fra ytre bredside til skjøt. Rett frontparti pluss anslått fas, uten tapper og stolper.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · skallhøyde"
+    },
+    "base_overall_height": {
+      "value_mm": 17.7,
+      "tolerance_mm": 2,
+      "confidence": "low",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Skallhøyde pluss stolpefremspring.",
+      "kind": "derived",
+      "label_nb": "Bunn · totalhøyde inkl. stolper"
+    },
+    "closed_height": {
+      "value_mm": 24,
+      "tolerance_mm": 2.5,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4613.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Sum av skallhøydene, kontroll mot synlig lokkflate.",
+      "kind": "derived",
+      "label_nb": "Lukket hus · høyde"
+    },
+    "ribbed_width": {
+      "value_mm": 47.2,
+      "tolerance_mm": 2.2,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4604.jpg"
+      ],
+      "method": "Utvendig bredde pluss fremspring på begge sider.",
+      "kind": "derived",
+      "label_nb": "Største bredde ved ribber"
+    },
+    "lid_wall": {
+      "value_mm": 1.9,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Avstand mellom ytterkant og synlig innerkant på rette partier, vekk fra ribber.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · sidevegg ved skjøt"
+    },
+    "lid_end_wall": {
+      "value_mm": 2,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Bredde på bakre kant i rettet kantplan.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bakvegg ved skjøt"
+    },
+    "lid_floor": {
+      "value_mm": 2,
+      "tolerance_mm": 1,
+      "confidence": "low",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Differanse mellom skallhøyde og indre dybde, uten lokale forsenkninger.",
+      "kind": "derived",
+      "label_nb": "Lokk · godstykkelse i bredside"
+    },
+    "lid_inside_length": {
+      "value_mm": 68,
+      "tolerance_mm": 3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Mellom bakvegg og tenkt forlengelse av fremre innervegg. Åpning og spor bryter planet.",
+      "kind": "derived",
+      "label_nb": "Lokk · indre referanselengde"
+    },
+    "lid_inside_width": {
+      "value_mm": 42.2,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Mellom rette sidevegger, kontrollert som ytre bredde minus to vegger.",
+      "kind": "derived",
+      "label_nb": "Lokk · indre bredde ved skjøt"
+    },
+    "lid_depth": {
+      "value_mm": 10,
+      "tolerance_mm": 1.2,
+      "confidence": "low",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg",
+        "img_4602.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Forskyvning av synlig gulv mot bakvegg sammenholdt med veggtykkelse og skråbilder.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · gulv til skjøt"
+    },
+    "base_wall": {
+      "value_mm": 1.9,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg"
+      ],
+      "method": "Avstand mellom ytterkant og synlig innerkant på rette partier, vekk fra ribber.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · sidevegg ved skjøt"
+    },
+    "base_end_wall": {
+      "value_mm": 2,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg"
+      ],
+      "method": "Bredde på bakre kant i rettet kantplan.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bakvegg ved skjøt"
+    },
+    "base_floor": {
+      "value_mm": 2,
+      "tolerance_mm": 1,
+      "confidence": "low",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Differanse mellom skallhøyde og indre dybde, uten lokale forsenkninger.",
+      "kind": "derived",
+      "label_nb": "Bunn · godstykkelse i bredside"
+    },
+    "base_inside_length": {
+      "value_mm": 68,
+      "tolerance_mm": 3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Mellom bakvegg og tenkt forlengelse av fremre innervegg. Åpning og spor bryter planet.",
+      "kind": "derived",
+      "label_nb": "Bunn · indre referanselengde"
+    },
+    "base_inside_width": {
+      "value_mm": 42.2,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg"
+      ],
+      "method": "Mellom rette sidevegger, kontrollert som ytre bredde minus to vegger.",
+      "kind": "derived",
+      "label_nb": "Bunn · indre bredde ved skjøt"
+    },
+    "base_depth": {
+      "value_mm": 10,
+      "tolerance_mm": 1.2,
+      "confidence": "low",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4599.jpg",
+        "img_4602.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Forskyvning av synlig gulv mot bakvegg sammenholdt med veggtykkelse og skråbilder.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · gulv til skjøt"
+    },
+    "inside_length_with_flange": {
+      "value_mm": 65.5,
+      "tolerance_mm": 3,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4602.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Fra flensens anslåtte bakside til bakre innervegg. Loddebein opptar deler av dette.",
+      "kind": "derived",
+      "label_nb": "Lengde innenfor flensen"
+    },
+    "inside_height": {
+      "value_mm": 20,
+      "tolerance_mm": 2,
+      "confidence": "low",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Sum av de to dybdene på frie, plane partier.",
+      "kind": "derived",
+      "label_nb": "Gulv til innside av lokk"
+    },
+    "lid_fl_x": {
+      "value_mm": -15.4,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · foran venstre · X"
+    },
+    "lid_fl_y": {
+      "value_mm": 18.7,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · foran venstre · Y"
+    },
+    "lid_fr_x": {
+      "value_mm": 15.5,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · foran høyre · X"
+    },
+    "lid_fr_y": {
+      "value_mm": 18.6,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · foran høyre · Y"
+    },
+    "lid_rl_x": {
+      "value_mm": -15.5,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bak venstre · X"
+    },
+    "lid_rl_y": {
+      "value_mm": 54.7,
+      "tolerance_mm": 2.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bak venstre · Y"
+    },
+    "lid_rr_x": {
+      "value_mm": 15.4,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bak høyre · X"
+    },
+    "lid_rr_y": {
+      "value_mm": 54.8,
+      "tolerance_mm": 2.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Median av pilothullsentre i eget høydeplan, speilet i X. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · bak høyre · Y"
+    },
+    "base_fl_x": {
+      "value_mm": -15.3,
+      "tolerance_mm": 1.1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · foran venstre · X"
+    },
+    "base_fl_y": {
+      "value_mm": 18.7,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · foran venstre · Y"
+    },
+    "base_fr_x": {
+      "value_mm": 15.6,
+      "tolerance_mm": 1.1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · foran høyre · X"
+    },
+    "base_fr_y": {
+      "value_mm": 18.3,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · foran høyre · Y"
+    },
+    "base_rl_x": {
+      "value_mm": -15.5,
+      "tolerance_mm": 1.1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bak venstre · X"
+    },
+    "base_rl_y": {
+      "value_mm": 54.2,
+      "tolerance_mm": 2.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bak venstre · Y"
+    },
+    "base_rr_x": {
+      "value_mm": 15.5,
+      "tolerance_mm": 1.1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bak høyre · X"
+    },
+    "base_rr_y": {
+      "value_mm": 54.5,
+      "tolerance_mm": 2.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Median av sentre på toppringer i eget høydeplan. Felles referanseramme.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · bak høyre · Y"
+    },
+    "post_pitch_x": {
+      "value_mm": 31,
+      "tolerance_mm": 1.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand i samme toppplan, avrundet fellesverdi.",
+      "kind": "photo_estimate",
+      "label_nb": "Senteravstand på tvers"
+    },
+    "post_pitch_y": {
+      "value_mm": 36,
+      "tolerance_mm": 1.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Differanse mellom fremre og bakre par i hver halvdel.",
+      "kind": "photo_estimate",
+      "label_nb": "Senteravstand på langs"
+    },
+    "front_post_setback": {
+      "value_mm": 18.5,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avrundet fellesverdi fra fremre ytterplan.",
+      "kind": "photo_estimate",
+      "label_nb": "Fra front til fremre par"
+    },
+    "rear_post_setback": {
+      "value_mm": 17.5,
+      "tolerance_mm": 1.3,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avrundet fellesverdi fra bakre ytterplan.",
+      "kind": "photo_estimate",
+      "label_nb": "Fra bakende til bakre par"
+    },
+    "lid_post_od": {
+      "value_mm": 4.7,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Ytre sirkel på den smale stolpens endeflate.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · utvendig Ø ved topp"
+    },
+    "lid_pilot_diameter": {
+      "value_mm": 1.9,
+      "tolerance_mm": 0.25,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Mørk åpning i topplanet. Hulldybde og gjenge er ukjent.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · pilot-Ø"
+    },
+    "lid_post_rim_offset": {
+      "value_mm": -4.8,
+      "tolerance_mm": 0.8,
+      "confidence": "medium",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4598.jpg",
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Lokalt fortegn. Negativt betyr at stolpen slutter inne i lokket. Tilpasset fra flere vinkler.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · fremspring fra skjøt"
+    },
+    "lid_post_height": {
+      "value_mm": 5.2,
+      "tolerance_mm": 1.3,
+      "confidence": "low",
+      "source_images": [
+        "img_4597.jpg",
+        "img_4603.jpg",
+        "img_4608.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Indre dybde minus avstand opp til stolpetopp fra skjøt.",
+      "kind": "derived",
+      "label_nb": "Lokk · høyde fra eget gulv"
+    },
+    "base_post_od": {
+      "value_mm": 7.6,
+      "tolerance_mm": 0.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4599.jpg",
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg"
+      ],
+      "method": "Ytre ring rettet i stolpetoppens plan. Fot kan være bredere.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · utvendig Ø ved topp"
+    },
+    "base_post_socket_diameter": {
+      "value_mm": 6.3,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4599.jpg",
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg"
+      ],
+      "method": "Indre kant av den brede munningen, før avsatsen.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · innvendig Ø i topp"
+    },
+    "base_post_socket_depth": {
+      "value_mm": 2.6,
+      "tolerance_mm": 0.9,
+      "confidence": "low",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forskyvning mellom senter på munning og senter på den smalere kanalen i skråbilder.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · dybde til avsats"
+    },
+    "base_post_bore": {
+      "value_mm": 3,
+      "tolerance_mm": 0.4,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg"
+      ],
+      "method": "Avlesning på avsatsen under toppringen. Utvendig hodeleie er en annen diameter.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · smal skruekanal Ø"
+    },
+    "base_screw_entry_diameter": {
+      "value_mm": 5.5,
+      "tolerance_mm": 1,
+      "confidence": "low",
+      "source_images": [
+        "gallery-01.jpg",
+        "gallery-05.jpg"
+      ],
+      "method": "Omtrentlig forhold til de fem mindre hullene på samme flate. Ingen rett underside av eget hus.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · utvendig skrueinngang Ø"
+    },
+    "base_post_rim_offset": {
+      "value_mm": 5.7,
+      "tolerance_mm": 1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4599.jpg",
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Positivt ut av bunnen mot lokket. Tilpasset fra flere vinkler.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · fremspring fra skjøt"
+    },
+    "base_post_height": {
+      "value_mm": 15.7,
+      "tolerance_mm": 1.6,
+      "confidence": "low",
+      "source_images": [
+        "img_4599.jpg",
+        "img_4600.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Indre dybde pluss fremspring.",
+      "kind": "derived",
+      "label_nb": "Bunn · høyde fra eget gulv"
+    },
+    "post_overlap": {
+      "value_mm": 0.9,
+      "tolerance_mm": 1.4,
+      "confidence": "low",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4603.jpg",
+        "img_4605.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Sum av lokale fremspring. Positiv verdi betyr at den smale enden kan gå inn i den brede.",
+      "kind": "derived",
+      "label_nb": "Beregnet aksial overlapping"
+    },
+    "front_wall_inner_y": {
+      "value_mm": 2,
+      "tolerance_mm": 0.6,
+      "confidence": "low",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Anslått innside av den gjenværende frontkanten, forlenget over utsparingen.",
+      "kind": "photo_estimate",
+      "label_nb": "Fremre innervegg · Y"
+    },
+    "opening_width": {
+      "value_mm": 34,
+      "tolerance_mm": 1.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Mellom innvendige kinn på fronten, korrigert i frontplanet.",
+      "kind": "photo_estimate",
+      "label_nb": "Åpning · bredde"
+    },
+    "lid_opening_height": {
+      "value_mm": 7,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Høydeforskjell mellom skjøt og terskel i frontplanet.",
+      "kind": "photo_estimate",
+      "label_nb": "Lokk · utsparing fra skjøt"
+    },
+    "base_opening_height": {
+      "value_mm": 7,
+      "tolerance_mm": 0.9,
+      "confidence": "medium",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Høydeforskjell mellom skjøt og terskel i frontplanet.",
+      "kind": "photo_estimate",
+      "label_nb": "Bunn · utsparing fra skjøt"
+    },
+    "opening_height": {
+      "value_mm": 14,
+      "tolerance_mm": 1.5,
+      "confidence": "medium",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4610.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Sum av utsparingene. Selve flensen ligger bak åpningen.",
+      "kind": "derived",
+      "label_nb": "Åpning · samlet høyde"
+    },
+    "flange_width": {
+      "value_mm": 37.5,
+      "tolerance_mm": 1.8,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg",
+        "gallery-02.jpg"
+      ],
+      "method": "Ytre ender av tverrplaten sammenlignet med kontaktrekken, korrigert for forskjellig høyde. Hjørnene er delvis skjult.",
+      "kind": "photo_estimate",
+      "label_nb": "Flens · bredde"
+    },
+    "flange_thickness": {
+      "value_mm": 1.8,
+      "tolerance_mm": 0.5,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Anslått bredde av den synlige overkanten i flensens plan, kontrollert mot sporet.",
+      "kind": "photo_estimate",
+      "label_nb": "Flens · tykkelse langs Y"
+    },
+    "flange_back_y": {
+      "value_mm": 4.5,
+      "tolerance_mm": 1.2,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Tverrkant bak frontkinnene. Avhenger av flenshøyde og plassering i sporet.",
+      "kind": "photo_estimate",
+      "label_nb": "Flens · bakside Y"
+    },
+    "connector_center_x": {
+      "value_mm": 0,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4613.jpg"
+      ],
+      "method": "Midt mellom ytterkontaktene, kontrollert mot front og låsetunge.",
+      "kind": "photo_estimate",
+      "label_nb": "Kontakt · midtlinje X"
+    },
+    "visible_bend_z": {
+      "value_mm": 4.5,
+      "tolerance_mm": 2,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4611.jpg",
+        "gallery-02.jpg"
+      ],
+      "method": "Arbeidshøyde anslått fra profil, plassering under flenstopp og åpningshøyde. Ikke høyde på loddespiss.",
+      "kind": "photo_estimate",
+      "label_nb": "Synlig metallbøy · Z"
+    },
+    "visible_bend_y": {
+      "value_mm": 9,
+      "tolerance_mm": 1.6,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Bakerste synlige knekk på de åtte lyse stripene, høydekorrigert. Ikke verifisert borelinje.",
+      "kind": "photo_estimate",
+      "label_nb": "Synlig metallbøy · Y"
+    },
+    "bend_from_inner_wall": {
+      "value_mm": 7,
+      "tolerance_mm": 1.9,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg"
+      ],
+      "method": "Bøyens Y minus indre frontreferanse.",
+      "kind": "derived",
+      "label_nb": "Bøy fra fremre innervegg"
+    },
+    "bend_to_front_posts": {
+      "value_mm": 9.5,
+      "tolerance_mm": 2,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Fremre pars Y minus bøyens Y.",
+      "kind": "derived",
+      "label_nb": "Bøy foran fremre stolpepar"
+    },
+    "outer_pin_to_post_x": {
+      "value_mm": 1.5,
+      "tolerance_mm": 0.9,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "img_4605.jpg"
+      ],
+      "method": "Halv differanse mellom stolpedeling og 28 mm. Forutsetter uendrede sideposisjoner.",
+      "kind": "derived",
+      "label_nb": "Ytre kontakt innenfor stolpeakse i X"
+    },
+    "contact_1_x": {
+      "value_mm": -14,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 1 fra venstre · X"
+    },
+    "contact_2_x": {
+      "value_mm": -10,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 2 fra venstre · X"
+    },
+    "contact_3_x": {
+      "value_mm": -6,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 3 fra venstre · X"
+    },
+    "contact_4_x": {
+      "value_mm": -2,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 4 fra venstre · X"
+    },
+    "contact_5_x": {
+      "value_mm": 2,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 5 fra venstre · X"
+    },
+    "contact_6_x": {
+      "value_mm": 6,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 6 fra venstre · X"
+    },
+    "contact_7_x": {
+      "value_mm": 10,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 7 fra venstre · X"
+    },
+    "contact_8_x": {
+      "value_mm": 14,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Sentrert rekke med oppgitt 4 mm deling. Ikke elektrisk pinnummer eller bekreftet hullposisjon.",
+      "kind": "derived",
+      "label_nb": "Kontaktplass 8 fra venstre · X"
+    },
+    "port_diameter": {
+      "value_mm": 3,
+      "tolerance_mm": 0.35,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Hele hullkanten i gulvplanet. Lysåpningen alene blir for liten på skrå.",
+      "kind": "photo_estimate",
+      "label_nb": "Fem hull · Ø"
+    },
+    "port_x": {
+      "value_mm": 12.5,
+      "tolerance_mm": 1.2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Rett linje på høyre side i bunnen. Spredning mellom visningsvinklene inngår.",
+      "kind": "photo_estimate",
+      "label_nb": "Fem hull · felles X"
+    },
+    "port_pitch": {
+      "value_mm": 5.25,
+      "tolerance_mm": 0.35,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Avstand mellom ytterste sentre delt på fire, med korreksjon til gulvplanet.",
+      "kind": "photo_estimate",
+      "label_nb": "Fem hull · deling langs Y"
+    },
+    "port_1_y": {
+      "value_mm": 26,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Jevnt fordelt om anslått midtpunkt. Desimaler følger delingen.",
+      "kind": "derived",
+      "label_nb": "Hull 1 fra kontaktenden · Y"
+    },
+    "port_2_y": {
+      "value_mm": 31.25,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Jevnt fordelt om anslått midtpunkt. Desimaler følger delingen.",
+      "kind": "derived",
+      "label_nb": "Hull 2 fra kontaktenden · Y"
+    },
+    "port_3_y": {
+      "value_mm": 36.5,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Jevnt fordelt om anslått midtpunkt. Desimaler følger delingen.",
+      "kind": "derived",
+      "label_nb": "Hull 3 fra kontaktenden · Y"
+    },
+    "port_4_y": {
+      "value_mm": 41.75,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Jevnt fordelt om anslått midtpunkt. Desimaler følger delingen.",
+      "kind": "derived",
+      "label_nb": "Hull 4 fra kontaktenden · Y"
+    },
+    "port_5_y": {
+      "value_mm": 47,
+      "tolerance_mm": 2,
+      "confidence": "medium",
+      "source_images": [
+        "img_4600.jpg",
+        "img_4601.jpg",
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4607.jpg"
+      ],
+      "method": "Jevnt fordelt om anslått midtpunkt. Desimaler følger delingen.",
+      "kind": "derived",
+      "label_nb": "Hull 5 fra kontaktenden · Y"
+    },
+    "corner_chamfer": {
+      "value_mm": 2.8,
+      "tolerance_mm": 0.6,
+      "confidence": "medium",
+      "source_images": [
+        "img_4602.jpg",
+        "img_4605.jpg",
+        "img_4606.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Fra forlenget ytterhjørne til knekkpunkt på front og langside. Omtrent 45°.",
+      "kind": "photo_estimate",
+      "label_nb": "Fremre hjørnefas i plan · katet"
+    },
+    "face_chamfer": {
+      "value_mm": 2.5,
+      "tolerance_mm": 0.8,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4613.jpg",
+        "gallery-03.jpg",
+        "gallery-04.jpg"
+      ],
+      "method": "Breddeforskjell mellom toppflate og rette sider delt på to. Geometrien ved bakenden er svakere belagt.",
+      "kind": "photo_estimate",
+      "label_nb": "Fas langs bredside · innrykk"
+    },
+    "rib_pitch": {
+      "value_mm": 6,
+      "tolerance_mm": 0.35,
+      "confidence": "medium",
+      "source_images": [
+        "img_4604.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Åtte regelmessige ribber langs hver side, sju mellomrom.",
+      "kind": "photo_estimate",
+      "label_nb": "Ribber · deling langs Y"
+    },
+    "rib_first_y": {
+      "value_mm": 15,
+      "tolerance_mm": 1,
+      "confidence": "medium",
+      "source_images": [
+        "img_4604.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Fra ytre front til første ribbe i den jevne serien.",
+      "kind": "photo_estimate",
+      "label_nb": "Ribbe nærmest front · Y"
+    },
+    "rib_projection": {
+      "value_mm": 0.6,
+      "tolerance_mm": 0.3,
+      "confidence": "low",
+      "source_images": [
+        "img_4604.jpg",
+        "img_4605.jpg",
+        "img_4609.jpg"
+      ],
+      "method": "Silhuett utenfor rett vegg. Ikke veggtykkelse.",
+      "kind": "photo_estimate",
+      "label_nb": "Ribber · fremspring"
+    },
+    "locator_diameter": {
+      "value_mm": 1.3,
+      "tolerance_mm": 0.4,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4608.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Skalert fra små hjørnedetaljer. Ikke grunnlag for en presspasning.",
+      "kind": "photo_estimate",
+      "label_nb": "Styretapp · synlig Ø"
+    },
+    "locator_height": {
+      "value_mm": 1.7,
+      "tolerance_mm": 0.7,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4602.jpg"
+      ],
+      "method": "Fremspring over fremre skjøtkant i lavt skråbilde.",
+      "kind": "photo_estimate",
+      "label_nb": "Styretapp · høyde"
+    },
+    "solder_row_1_y": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Metallbøyen er synlig, men den rette delen ved kortplanet er skjult.",
+      "kind": "unresolved",
+      "label_nb": "Borelinje 1 · Y"
+    },
+    "solder_row_2_y": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "gallery-02.jpg",
+        "gallery-06.jpg"
+      ],
+      "method": "Den andre raden kan ikke lokaliseres i dybden.",
+      "kind": "unresolved",
+      "label_nb": "Borelinje 2 · Y"
+    },
+    "solder_row_spacing": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg",
+        "gallery-02.jpg"
+      ],
+      "method": "4 mm gjelder på tvers av én rekke. Avstanden mellom radene er ukjent.",
+      "kind": "unresolved",
+      "label_nb": "Radavstand på kortet"
+    },
+    "solder_drill": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4612.jpg"
+      ],
+      "method": "Tverrsnittet ved kretskortet er ikke synlig.",
+      "kind": "unresolved",
+      "label_nb": "Hulldiameter for loddebein"
+    },
+    "pcb_midplane_z": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4611.jpg",
+        "img_4612.jpg",
+        "img_4613.jpg"
+      ],
+      "method": "Det er ikke synlig noe montert kort eller entydig kortsete.",
+      "kind": "unresolved",
+      "label_nb": "Faktisk kortplan · Z"
+    },
+    "pilot_depth": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4603.jpg",
+        "img_4608.jpg"
+      ],
+      "method": "Bunnen av hullet kan ikke ses.",
+      "kind": "unresolved",
+      "label_nb": "Dybde på pilothull"
+    },
+    "lip_height": {
+      "value_mm": null,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4608.jpg",
+        "img_4611.jpg"
+      ],
+      "method": "Sammenhengende not og fjær kan ikke bekreftes.",
+      "kind": "unresolved",
+      "label_nb": "Eventuell sammenhengende leppe · høyde"
+    }
+  },
+  "design_examples": {
+    "trial_length": {
+      "value_mm": 62,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Lengde langs Y.",
+      "kind": "design_example"
+    },
+    "trial_width": {
+      "value_mm": 39,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Bredde langs X.",
+      "kind": "design_example"
+    },
+    "trial_front_y": {
+      "value_mm": 5.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Forkant i felles Y.",
+      "kind": "design_example"
+    },
+    "trial_rear_y": {
+      "value_mm": 67.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Bakkant i felles Y.",
+      "kind": "design_example"
+    },
+    "trial_notch_radius": {
+      "value_mm": 5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Startverdi for åpne hakk. Kontroller største stolpefot.",
+      "kind": "design_example"
+    },
+    "trial_post_abs_x": {
+      "value_mm": 15.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Absoluttverdi av X for sentre på begge sider.",
+      "kind": "design_example"
+    },
+    "trial_front_post_y": {
+      "value_mm": 18.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Y for begge fremre hakk.",
+      "kind": "design_example"
+    },
+    "trial_rear_post_y": {
+      "value_mm": 54.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Y for begge bakre hakk.",
+      "kind": "design_example"
+    },
+    "example_board_thickness": {
+      "value_mm": 1.6,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Kun regneeksempel for høydebudsjett.",
+      "kind": "design_example"
+    },
+    "example_vertical_reserve": {
+      "value_mm": 1,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4609.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Forslag, ikke avlest. Valgt sikkerhetsmargin i regneeksempler.",
+      "kind": "design_example"
+    },
+    "example_low_z": {
+      "value_mm": -5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Kortets midtplan ved antatt midtplan Z = -5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_low_above": {
+      "value_mm": 14.2,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot lokket fra kortets overside ved antatt midtplan Z = -5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_low_below": {
+      "value_mm": 4.2,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot bunnen fra kortets underside ved antatt midtplan Z = -5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_seam_z": {
+      "value_mm": 0,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Kortets midtplan ved antatt midtplan Z = 0 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_seam_above": {
+      "value_mm": 9.2,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot lokket fra kortets overside ved antatt midtplan Z = 0 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_seam_below": {
+      "value_mm": 9.2,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot bunnen fra kortets underside ved antatt midtplan Z = 0 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_on_rings_z": {
+      "value_mm": 6.5,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Kortets midtplan ved antatt midtplan Z = 6,5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_on_rings_above": {
+      "value_mm": 2.7,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot lokket fra kortets overside ved antatt midtplan Z = 6,5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    },
+    "example_on_rings_below": {
+      "value_mm": 15.7,
+      "tolerance_mm": null,
+      "confidence": "low",
+      "source_images": [
+        "img_4605.jpg",
+        "img_4611.jpg",
+        "img_4612.jpg"
+      ],
+      "method": "Avstand mot bunnen fra kortets underside ved antatt midtplan Z = 6,5 mm og 1,6 mm kort. Før reserve. Ikke påvist montering.",
+      "kind": "design_example"
+    }
+  },
+  "owner_measurements": {
+    "outer_width": {
+      "value_mm": 46,
+      "source": "owner, 2026-12-30",
+      "note": "smooth walls, without the ribs"
+    },
+    "outer_length": {
+      "value_mm": 72,
+      "source": "owner, 2026-12-30"
+    },
+    "length_with_connector": {
+      "value_mm": 88,
+      "source": "owner, 2026-12-30"
+    },
+    "grid_pitch": {
+      "value_mm": 5,
+      "source": "owner, 2026-12-30"
+    },
+    "inner_width": {
+      "value_mm": 42,
+      "source": "owner, 2026-12-30"
+    },
+    "inner_length": {
+      "value_mm": 68,
+      "source": "owner, 2026-12-30"
+    },
+    "base_depth": {
+      "value_mm": 11,
+      "source": "owner, 2026-12-30"
+    },
+    "lid_depth": {
+      "value_mm": 11,
+      "source": "owner, 2026-12-30"
+    },
+    "post_pitch_x": {
+      "value_mm": 31,
+      "source": "owner, 2026-12-30"
+    },
+    "post_pitch_y": {
+      "value_mm": 36,
+      "source": "owner, 2026-12-30"
+    },
+    "base_post_foot_d": {
+      "value_mm": 8,
+      "source": "owner, 2026-12-30"
+    },
+    "base_post_above_rim": {
+      "value_mm": 6,
+      "source": "owner, 2026-12-30"
+    }
+  }
+}

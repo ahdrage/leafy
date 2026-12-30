@@ -215,8 +215,10 @@ board off, voltage spikes and temperature.
   the Nissan telematics unit, OVMS says it must be unplugged.
 - Other recordings name `0x68C` as the wake message on these cars, while the
   firmware sends `0x679`. Not resolved.
-- There is no enclosure yet. A 1 mm strip along each long edge is free of parts
-  so the board can slide into a printed shell.
+- This board has no enclosure that fits yet. [`enclosure/`](enclosure/cad/README.md)
+  has a CAD model of a bought case and the outline of a new board for it. This
+  board does not fit that case: it hits all four screw posts. A 1 mm strip along
+  each long edge is free of parts, so it could slide into a printed shell instead.
 
 ## Compared with Leafy G.5
 
