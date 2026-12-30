@@ -2,6 +2,7 @@
 #include "telemetry.hpp"
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <cassert>
 #include <iostream>
@@ -25,6 +26,9 @@ static uint64_t clock_ms=5000;
 struct httpd_req_t{std::string body;};
 static void httpd_resp_set_hdr(httpd_req_t*,const char*,const char*){}
 static int httpd_resp_send(httpd_req_t*r,const char*s,int){r->body=s;return 0;}
+namespace leaf_wifi{static void describe(char* out,size_t size){snprintf(out,size,"Home (no. 2 of 5)");}}
+namespace leaf_tunnel{static void describe(char* out,size_t size){snprintf(out,size,"off");}}
+namespace leaf_can_log{static void describe(char* out,size_t size){snprintf(out,size,"off");}}
 #include "website_status.inc"
 int main(){
  httpd_req_t r;status(&r);
@@ -32,7 +36,7 @@ int main(){
  assert(r.body.find("Main battery (dashboard): waiting for a CAN reading")!=std::string::npos);
  assert(r.body.find("Automatic Off request: no timer")!=std::string::npos);
  // Rev G: no supply indication, and the new lines come after everything the API bridge reads by wording.
- assert(r.body.find("Supply source: not_indicated\n12 V reading: valid\nAfter restart: nothing pending\nLTE: none")!=std::string::npos);
+ assert(r.body.find("Supply source: not_indicated\n12 V reading: valid\nAfter restart: nothing pending\nLTE: none\nWi-Fi: Home (no. 2 of 5)\nWireGuard: off\nCAN log: off")!=std::string::npos);
  assert(r.body.find("Actual heater state: unverified")<r.body.find("Supply source:"));
  battery_valid=false;restart_uncertain=true;status(&r);
  assert(r.body.find("12 V reading: not valid")!=std::string::npos);

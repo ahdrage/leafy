@@ -8,6 +8,10 @@
 // Temporary in-car diagnostic: receive at 500 kbit/s without TX/ACK/error frames.
 // This mode must not be combined with CAN writes; it keeps the CAN controller awake.
 #define LEAF_CAN_LISTEN_ONLY false
+// OBD-II plug-in board only, together with LEAF_CAN_LISTEN_ONLY: take turns between EV-CAN (OBD pins
+// 13/12) and Car-CAN (pins 6/14). There is one CAN controller, so each bus is heard part of the time.
+// Ignored by the Rev H build.
+#define LEAF_CAR_CAN_LISTEN false
 // VPWR is AFTER the Schottky diode. Calibrate against a meter before vehicle use.
 #define LEAF_ADC_SCALE 32.2765957447f
 #define LEAF_ADC_CORRECTION 1.0f

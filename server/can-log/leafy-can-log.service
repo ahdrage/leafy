@@ -1,0 +1,19 @@
+[Unit]
+Description=Leafy CAN log (from WireGuard to files)
+After=wg-quick@wg0.service
+Wants=wg-quick@wg0.service
+
+[Service]
+User=leafy-can
+ExecStart=/usr/bin/python3 /opt/leafy-can-log/can_log.py --bind 10.0.0.1 --port 5577 --dir /var/log/leafy-can
+LogsDirectory=leafy-can
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

@@ -2,3 +2,8 @@
 include/settings.hpp
 sdkconfig.leaf_rev_g
 sdkconfig.leaf_rev_h
+# Wi-Fi passwords and WireGuard keys for leafy.py network
+network*.json
+!network.example.json
+wifi_networks*.json
+managed_components/

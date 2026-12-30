@@ -26,8 +26,8 @@ def main():
             ("passive_can.inc", "static void passive_stop(){", "\n#endif\n\nstatic void can_stop(){"),
             ("json_status.inc", "static void status_json(", "\n// Relay client:"),
             ("can_transport.inc", "static void can_stop(){", "static leaf::Reading read_vpwr(){"),
-            ("control_task.inc", "static void control_task(void*){", "static void schedule_reconnect(){"),
-            ("can_listener.inc", "static esp_err_t listen_start(){", "static void listen_task(void*){"),
+            ("control_task.inc", "static void control_task(void*){", "static const char PAGE[]="),
+            ("can_listener.inc", "static constexpr uint64_t LISTEN_TURN_MS=", "static void listen_task(void*){"),
             ("http_auth.inc", "static bool valid_control_key(", "static esp_err_t command(httpd_req_t*r){"),
             ("request_outcome.inc", "enum RequestOutcome{", "static bool can_started=false;"),
             ("submit.inc", "// Shared by the local web API and the relay:", "static esp_err_t home(httpd_req_t* r){"),
@@ -38,7 +38,7 @@ def main():
             assert first < last, name
             line = source[:first].count("\n") + 1
             (build / name).write_text(f"#line {line} {json.dumps(str(SOURCE))}\n" + source[first:last])
-        for suite in ("control_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
+        for suite in ("control_test", "ota_test", "wifi_list_test", "tunnel_config_test", "can_log_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
             binary = build / suite
             command = [os.environ.get("CXX", "clang++"), "-std=c++17", "-Wall", "-Wextra", "-Werror"]
             command += shlex.split(os.environ.get("CXXFLAGS", ""))
