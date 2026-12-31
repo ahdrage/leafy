@@ -27,6 +27,8 @@ class Control {
  bool request(bool on,uint64_t now,bool enabled,bool battery_ok){
   attempted_=false;
   if(!enabled||(on&&(!battery_ok||active_)))return false;
+  // An Off that is already going out is left to finish: a second tap would only start its 24 frames again. Not when it has missed its deadline, because tick() abandons it then.
+  if(!on&&active_&&!on_&&now<=due_+250){attempted_=true;return true;}
   active_=false;on_=on;enabled_=enabled;sent_=0;finish_=0;attempted_=true;aborted_=false;
   // On may have reached the car even if a later TX fails: keep the local Off timer.
   if(on){heat_=true;off_due_=now+900000;}
@@ -34,7 +36,8 @@ class Control {
   active_=true;due_=now+100;return true;
  }
  void tick(uint64_t now){
-  if(heat_&&off_due_&&now>=off_due_){off_due_=0;request(false,now,enabled_,false);}
+  // An Off that is already running comes first. If it fails, the timer still has its own attempt.
+  if(heat_&&off_due_&&now>=off_due_&&!switching_off()){off_due_=0;request(false,now,enabled_,false);}
   if(!active_||now<due_)return;
   // Missing a timing deadline abandons the command, never catches up in a burst.
   if(now>due_+250){active_=false;aborted_=true;return;}
@@ -62,6 +65,7 @@ class Control {
  }
  bool busy() const{return active_;}
  bool heating_requested() const{return heat_;}
+ bool switching_off() const{return active_&&!on_;}
  // For reporting only: neither value changes what is sent.
  bool attempted() const{return attempted_;}
  bool aborted() const{return aborted_;}

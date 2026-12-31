@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-12T20:01:50",
+ "checked": "2026-12-13T11:00:23",
  "revision": "H.6",
  "boards": 5,
  "bom_lines": 62,
@@ -21,7 +21,7 @@
     "mpn": "DS1037-09MNAKT74-0CC",
     "brand": "CONNFLY Elec",
     "package": "Push-Pull",
-    "stock": 7602,
+    "stock": 7597,
     "library": "extended",
     "unit_price_usd": 0.5048,
     "description": "-40\u2103~+105\u2103 2 3A 9P Black Male Right Angle Standard D-Sub \u5f2f\u63d2 D-Sub / VGA Connectors ROHS"
@@ -40,7 +40,7 @@
     "mpn": "0451001.MRL",
     "brand": "Littelfuse",
     "package": "2410",
-    "stock": 16866,
+    "stock": 16826,
     "library": "extended",
     "unit_price_usd": 0.2168,
     "description": "-55\u2103~+125\u2103 0.6029 125V 125V 1A 2.5mm 50A 6.1mm Surface Mount Fuse 2410 Disposable fuses ROHS"
@@ -59,7 +59,7 @@
     "mpn": "SS210",
     "brand": "MDD(Microdiode Semiconductor)",
     "package": "SMA(DO-214AC)",
-    "stock": 673946,
+    "stock": 673719,
     "library": "basic",
     "unit_price_usd": 0.0313,
     "description": "-55\u2103~+150\u2103 1 Independent 100V 2A 500uA@100V 850mV@2A SMA(DO-214AC) Schottky Diodes ROHS"
@@ -78,7 +78,7 @@
     "mpn": "SMBJ24CA-E3/52",
     "brand": "Vishay Intertech",
     "package": "SMB(DO-214AA)",
-    "stock": 1038,
+    "stock": 1033,
     "library": "extended",
     "unit_price_usd": 0.167,
     "description": "-55\u2103~+150\u2103 15.4A 24V 26.7V 38.9V 500nA 600W Bidirectional TVS SMB(DO-214AA) ESD and Surge Protection (TVS/ESD) ROHS"
@@ -97,7 +97,7 @@
     "mpn": "RVT63V47M6X8",
     "brand": "jieerrui",
     "package": "SMD,D6.3xL7.7mm",
-    "stock": 82040,
+    "stock": 82030,
     "library": "extended",
     "unit_price_usd": 0.0404,
     "description": "-40\u2103~+105\u2103 125mA@120Hz 2000hrs@105\u2103 47uF 6.3mm 63V 7.7mm Polarized \u00b120% SMD,D6.3xL7.7mm Aluminum Electrolytic Capacitors - SMD ROHS"
@@ -173,7 +173,7 @@
     "mpn": "RT0603BRD0747KL",
     "brand": "YAGEO",
     "package": "0603",
-    "stock": 70401,
+    "stock": 70363,
     "library": "extended",
     "unit_price_usd": 0.0286,
     "description": "-55\u2103~+155\u2103 100mW 47k\u03a9 75V Thin Film Resistor \u00b10.1% \u00b125ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -192,7 +192,7 @@
     "mpn": "0603WAF1005T5E",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0603",
-    "stock": 549789,
+    "stock": 549275,
     "library": "basic",
     "unit_price_usd": 0.0022,
     "description": "-55\u2103~+155\u2103 100mW 10M\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -211,7 +211,7 @@
     "mpn": "0603WAF4703T5E",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0603",
-    "stock": 1004977,
+    "stock": 1084738,
     "library": "basic",
     "unit_price_usd": 0.0017,
     "description": "-55\u2103~+155\u2103 100mW 470k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -231,7 +231,7 @@
     "mpn": "CC0805KKX7R0BB224",
     "brand": "YAGEO",
     "package": "0805",
-    "stock": 119921,
+    "stock": 119801,
     "library": "extended",
     "unit_price_usd": 0.0268,
     "description": "100V 220nF X7R \u00b110% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -261,7 +261,7 @@
     "mpn": "CL05B104KO5NNNC",
     "brand": "Samsung Electro-Mechanics",
     "package": "0402",
-    "stock": 35951213,
+    "stock": 35731974,
     "library": "basic",
     "unit_price_usd": 0.0021,
     "description": "100nF 16V X7R \u00b110% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -300,7 +300,7 @@
     "mpn": "LMR36520ADDAR",
     "brand": "Texas Instruments",
     "package": "SOPowerPAD-8",
-    "stock": 3702,
+    "stock": 3669,
     "library": "extended",
     "unit_price_usd": 1.1583,
     "description": "-40\u2103~+125\u2103@(TJ) 1 1V~28V 2A 4.2V~65V 400kHz Adjustable Buck Buck Built-in Yes SOPowerPAD-8 DC-DC Converters ROHS"
@@ -320,7 +320,7 @@
     "mpn": "GRM32ER71H475KA88L",
     "brand": "Murata Electronics",
     "package": "1210",
-    "stock": 77941,
+    "stock": 77890,
     "library": "extended",
     "unit_price_usd": 0.2052,
     "description": "4.7uF 50V X7R \u00b110% 1210 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -348,7 +348,7 @@
     "mpn": "CL05A105KA5NQNC",
     "brand": "Samsung Electro-Mechanics",
     "package": "0402",
-    "stock": 12314416,
+    "stock": 12272052,
     "library": "basic",
     "unit_price_usd": 0.0047,
     "description": "1uF 25V X5R \u00b110% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -367,7 +367,7 @@
     "mpn": "SRN6045TA-100M",
     "brand": "BOURNS",
     "package": "SMD,6x6mm",
-    "stock": 3024,
+    "stock": 2993,
     "library": "extended",
     "unit_price_usd": 0.2381,
     "description": "10uH 3.2A 4.6A 52m\u03a9 \u00b120% SMD,6x6mm Power Inductors ROHS"
@@ -390,7 +390,7 @@
     "mpn": "CL21A226MAQNNNE",
     "brand": "Samsung Electro-Mechanics",
     "package": "0805",
-    "stock": 4205676,
+    "stock": 4194558,
     "library": "basic",
     "unit_price_usd": 0.0731,
     "description": "22uF 25V X5R \u00b120% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -414,7 +414,7 @@
     "mpn": "0402WGF1003TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 14359156,
+    "stock": 14330194,
     "library": "basic",
     "unit_price_usd": 0.0009,
     "description": "-55\u2103~+155\u2103 100k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -452,7 +452,7 @@
     "mpn": "TPS2116DRLR",
     "brand": "Texas Instruments",
     "package": "SOT-583",
-    "stock": 39153,
+    "stock": 38937,
     "library": "extended",
     "unit_price_usd": 0.3758,
     "description": "Operating status indication SOT-583 Power Management - Specialized ROHS"
@@ -471,7 +471,7 @@
     "mpn": "0402WGF4702TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 4329995,
+    "stock": 4327724,
     "library": "basic",
     "unit_price_usd": 0.0017,
     "description": "-55\u2103~+155\u2103 47k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -494,7 +494,7 @@
     "mpn": "CL10A106KP8NNNC",
     "brand": "Samsung Electro-Mechanics",
     "package": "0603",
-    "stock": 10269067,
+    "stock": 10225639,
     "library": "basic",
     "unit_price_usd": 0.0099,
     "description": "10V 10uF X5R \u00b110% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -520,7 +520,7 @@
     "mpn": "0402WGF1002TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 34459764,
+    "stock": 34206941,
     "library": "basic",
     "unit_price_usd": 0.0009,
     "description": "-55\u2103~+155\u2103 10k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -539,7 +539,7 @@
     "mpn": "TLV75733PDBVR",
     "brand": "Texas Instruments",
     "package": "SOT-23-5",
-    "stock": 58506,
+    "stock": 58478,
     "library": "extended",
     "unit_price_usd": 0.2038,
     "description": "-40\u2103~+125\u2103@(Tj) 1 1A 3.3V 40uA 46dB@(100kHz) 5.5V 650mV@(1A) 71.5uVrms Fixed Positive Under Voltage Lockout\u3001Over Current Protection\u3001Over Tem"
@@ -558,7 +558,7 @@
     "mpn": "TPS22918DBVR",
     "brand": "Texas Instruments",
     "package": "SOT-23-6",
-    "stock": 35573,
+    "stock": 35461,
     "library": "extended",
     "unit_price_usd": 0.34,
     "description": "-40\u2103~+105\u2103 1 1V~5.5V 2A 53m\u03a9 Active High Load Switch Output discharge function\u3001Soft-start\u3001Integrated charge pump SOT-23-6 Power Distribution"
@@ -577,7 +577,7 @@
     "mpn": "0402B472K500NT",
     "brand": "FH (Guangdong Fenghua Advanced Tech)",
     "package": "0402",
-    "stock": 760714,
+    "stock": 758946,
     "library": "basic",
     "unit_price_usd": 0.003,
     "description": "4.7nF 50V X7R \u00b110% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -596,7 +596,7 @@
     "mpn": "ESP32-C3-MINI-1U-H4",
     "brand": "Espressif Systems",
     "package": "SMD,13.2x12.5mm",
-    "stock": 1542,
+    "stock": 1531,
     "library": "extended",
     "unit_price_usd": 3.3865,
     "description": "-104dBm -40\u2103~+105\u2103 2.4GHz 20.5dBm 350mA 3V~3.6V 82mA Bluetooth5.0 ESP32-C3FH4 UART\u3001SPI\u3001I2C\u3001I2S\u3001JTAG\u3001USB SMD,13.2x12.5mm WiFi Modules ROHS"
@@ -616,7 +616,7 @@
     "mpn": "B3U-1000P",
     "brand": "Omron Electronics",
     "package": "SMD,3x2.5mm",
-    "stock": 40778,
+    "stock": 40321,
     "library": "extended",
     "unit_price_usd": 0.1618,
     "description": "-25\u2103~+70\u2103 1.53N 1.6mm 12V 2.5mm 3mm 50mA Round Button SMD(SMT) Tab SPST Surface Mount,Vertical SMD,3x2.5mm Tactile Switches ROHS"
@@ -639,7 +639,7 @@
     "mpn": "0402WGF1001TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 23849126,
+    "stock": 23769444,
     "library": "basic",
     "unit_price_usd": 0.001,
     "description": "-55\u2103~+155\u2103 1k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -658,7 +658,7 @@
     "mpn": "KT-0603R",
     "brand": "Hubei KENTO Elec",
     "package": "0603",
-    "stock": 10139766,
+    "stock": 10130942,
     "library": "basic",
     "unit_price_usd": 0.0077,
     "description": "-40\u2103~+85\u2103 1.6mm x 0.8mm square LED 1.8V~2.4V 120\u00b0 20mA 300mcd 40mW 615nm~630nm 645nm Discrete Diode Red Water Clear 0603 LED Indication - Di"
@@ -677,7 +677,7 @@
     "mpn": "TYPE-C-31-M-12",
     "brand": "Korean Hroparts Elec",
     "package": "SMD",
-    "stock": 191394,
+    "stock": 190407,
     "library": "extended",
     "unit_price_usd": 0.1866,
     "description": "-30\u2103~+80\u2103 1 10,000 cycles 16P 20V 5A 7.35mm Female Surface Mount, Right Angle Type-C SMD USB Connectors ROHS"
@@ -698,7 +698,7 @@
     "mpn": "0402WGF5101TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 9967828,
+    "stock": 9952832,
     "library": "basic",
     "unit_price_usd": 0.0008,
     "description": "-55\u2103~+155\u2103 5.1k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -717,7 +717,7 @@
     "mpn": "USBLC6-2SC6",
     "brand": "STMicroelectronics",
     "package": "SOT-23-6L",
-    "stock": 1651,
+    "stock": 1441,
     "library": "extended",
     "unit_price_usd": 0.1616,
     "description": "-40\u2103~+125\u2103 150nA 17V 2 3.5pF 5.25V 5A 6V ESD IEC 61000-4-2 Unidirectional SOT-23-6L ESD and Surge Protection (TVS/ESD) ROHS"
@@ -736,7 +736,7 @@
     "mpn": "CH343P",
     "brand": "WCH(Jiangsu Qin Heng)",
     "package": "TQFN-16-EP(3x3)",
-    "stock": 12029,
+    "stock": 11619,
     "library": "extended",
     "unit_price_usd": 0.9949,
     "description": "-40\u2103~+85\u2103 3.3V\u30015V 3mA 6Mbps 90uA USB 2.0 USB to UART TQFN-16-EP(3x3) USB Converters ROHS"
@@ -755,7 +755,7 @@
     "mpn": "UMH3N",
     "brand": "Jiangsu Changjing Electronics Technology Co., Ltd.",
     "package": "SOT-363",
-    "stock": 29845,
+    "stock": 29805,
     "library": "extended",
     "unit_price_usd": 0.0486,
     "description": "-55\u2103~+150\u2103 0.5uA 100 100mA 150mW 2 NPN (Pre-Biased) 250MHz 300mV 50V 5V 6.11k\u03a9 NPN SOT-363 Digital Transistors ROHS"
@@ -774,7 +774,7 @@
     "mpn": "TLV75901PDRVR",
     "brand": "Texas Instruments",
     "package": "WSON-6-EP(2x2)",
-    "stock": 1499,
+    "stock": 1494,
     "library": "extended",
     "unit_price_usd": 0.224,
     "description": "-40\u2103~+125\u2103@(Tj) 1 1A 225mV@(1A) 35uA 50dB@(1kHz) 53uVrms 550mV~5.5V 6V Adjustable Positive Under Voltage Lockout\u3001Over Current Protection\u3001Sof"
@@ -812,7 +812,7 @@
     "mpn": "0402WGF100KTCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 132819,
+    "stock": 131949,
     "library": "extended",
     "unit_price_usd": 0.0017,
     "description": "-55\u2103~+155\u2103 1\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1200ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -831,7 +831,7 @@
     "mpn": "0603WAF1004T5E",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0603",
-    "stock": 5769715,
+    "stock": 5760151,
     "library": "basic",
     "unit_price_usd": 0.0016,
     "description": "-55\u2103~+155\u2103 100mW 1M\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -850,7 +850,7 @@
     "mpn": "0603WAF4702T5E",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0603",
-    "stock": 3983557,
+    "stock": 3974199,
     "library": "basic",
     "unit_price_usd": 0.0033,
     "description": "-55\u2103~+155\u2103 100mW 47k\u03a9 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -869,7 +869,7 @@
     "mpn": "TMUX1511PWR",
     "brand": "Texas Instruments",
     "package": "TSSOP-14",
-    "stock": 30760,
+    "stock": 30605,
     "library": "extended",
     "unit_price_usd": 0.5277,
     "description": "-40\u2103~+125\u2103 1.5V~5.5V 1:1 3.3pF 3GHz 4 4.5\u03a9 4us 60us Bidirectional analog channel\u3001Power-off isolation\u3001Fail-safe disconnect TSSOP-14 Analog Sw"
@@ -888,7 +888,7 @@
     "mpn": "0603WAF1003T5E",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0603",
-    "stock": 18299047,
+    "stock": 18260601,
     "library": "basic",
     "unit_price_usd": 0.002,
     "description": "-55\u2103~+155\u2103 100k\u03a9 100mW 75V Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0603 Chip Resistor - Surface Mount ROHS"
@@ -907,7 +907,7 @@
     "mpn": "TCAN3414DR",
     "brand": "Texas Instruments",
     "package": "SOIC-8",
-    "stock": 7368,
+    "stock": 7358,
     "library": "extended",
     "unit_price_usd": 1.8754,
     "description": "-40\u2103~+125\u2103 1 17uA 3V~3.6V 42mA 5Mbps CAN FD Transceiver SOIC-8 CAN Transceivers ROHS"
@@ -926,7 +926,7 @@
     "mpn": "PESD2CAN,215",
     "brand": "Nexperia",
     "package": "SOT-23",
-    "stock": 80296,
+    "stock": 89199,
     "library": "extended",
     "unit_price_usd": 0.077,
     "description": "-55\u2103~+150\u2103 1nA 2 230W@8/20us 24V 25pF 26.2V 41V 5A@8/20us Bidirectional ESD IEC 61000-4-2\u3001IEC 61000-4-5 SOT-23 ESD and Surge Protection (TVS"
@@ -964,7 +964,7 @@
     "mpn": "TAJB107M010RNJ",
     "brand": "--",
     "package": "CASE-B-3528-21(mm)",
-    "stock": 8978,
+    "stock": 7887,
     "library": "extended",
     "unit_price_usd": 0.4264,
     "description": "-55\u2103~+125\u2103 1.4\u03a9@100kHz 100uF 10V \u00b120% CASE-B-3528-21(mm) Tantalum Capacitors ROHS"
@@ -983,7 +983,7 @@
     "mpn": "0402CG330J500NT",
     "brand": "FH (Guangdong Fenghua Advanced Tech)",
     "package": "0402",
-    "stock": 1618007,
+    "stock": 1617598,
     "library": "basic",
     "unit_price_usd": 0.0017,
     "description": "33pF 50V C0G \u00b15% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -1002,7 +1002,7 @@
     "mpn": "CL05C100JB5NNNC",
     "brand": "Samsung Electro-Mechanics",
     "package": "0402",
-    "stock": 1308543,
+    "stock": 1296304,
     "library": "basic",
     "unit_price_usd": 0.0049,
     "description": "10pF 50V C0G \u00b15% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -1060,7 +1060,7 @@
     "mpn": "KT-0603W",
     "brand": "Hubei KENTO Elec",
     "package": "0603",
-    "stock": 2912862,
+    "stock": 2892783,
     "library": "basic",
     "unit_price_usd": 0.0123,
     "description": "-40\u2103~+85\u2103 100mW 120\u00b0 2.6V~3.1V 360mcd 5mA Discrete Diode Top-mount White Yellow Lens 0603 LED Indication - Discrete ROHS"
@@ -1079,7 +1079,7 @@
     "mpn": "CL05B103KB5NNNC",
     "brand": "Samsung Electro-Mechanics",
     "package": "0402",
-    "stock": 5225439,
+    "stock": 5140027,
     "library": "basic",
     "unit_price_usd": 0.0028,
     "description": "10nF 50V X7R \u00b110% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -1098,7 +1098,7 @@
     "mpn": "0402WGF4703TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 1009418,
+    "stock": 1009038,
     "library": "extended",
     "unit_price_usd": 0.0012,
     "description": "-55\u2103~+155\u2103 470k\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -1117,7 +1117,7 @@
     "mpn": "TXS0104EPWR",
     "brand": "Texas Instruments",
     "package": "TSSOP-14",
-    "stock": 15142,
+    "stock": 14627,
     "library": "extended",
     "unit_price_usd": 0.3879,
     "description": "-40\u2103~+85\u2103 1 1.65V~3.6V 2.3V~5.5V 24Mbps 4 Automatic direction detection\u3001Output enable high-impedance\u3001Integrated pull-up resistor Bidirection"
@@ -1157,7 +1157,7 @@
     "mpn": "0402WGF220JTCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 8352528,
+    "stock": 8335661,
     "library": "basic",
     "unit_price_usd": 0.001,
     "description": "-55\u2103~+155\u2103 22\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1100ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -1178,7 +1178,7 @@
     "mpn": "0402CG220J500NT",
     "brand": "FH (Guangdong Fenghua Advanced Tech)",
     "package": "0402",
-    "stock": 2108359,
+    "stock": 2101342,
     "library": "basic",
     "unit_price_usd": 0.0017,
     "description": "22pF 50V C0G \u00b15% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
@@ -1216,7 +1216,7 @@
     "mpn": "0402WGF0000TCE",
     "brand": "UNI-ROYAL(Uniroyal Elec)",
     "package": "0402",
-    "stock": 14884335,
+    "stock": 14822457,
     "library": "basic",
     "unit_price_usd": 0.001,
     "description": "-55\u2103~+155\u2103 0\u03a9 50V 62.5mW Thick Film Resistor \u00b11% \u00b1800ppm/\u2103 0402 Chip Resistor - Surface Mount ROHS"
@@ -1235,7 +1235,7 @@
     "mpn": "U.FL-R-SMT-1(80)",
     "brand": "HRS(Hirose)",
     "package": "SMD",
-    "stock": 362749,
+    "stock": 362594,
     "library": "extended",
     "unit_price_usd": 0.1004,
     "description": "-40\u2103~+90\u2103 1 1.25mm 2mm 50\u03a9 6GHz Board Side IPEX Male Pin SMD Coaxial Connectors (RF) ROHS"

@@ -31,6 +31,8 @@ def main():
             ("http_auth.inc", "static bool valid_control_key(", "static esp_err_t command(httpd_req_t*r){"),
             ("request_outcome.inc", "enum RequestOutcome{", "static bool can_started=false;"),
             ("submit.inc", "// Shared by the local web API and the relay:", "static esp_err_t home(httpd_req_t* r){"),
+            ("ppp.inc", "static esp_netif_t* ppp_netif=nullptr;", "// The local web page is for the home network. A"),
+            ("relay_poll.inc", "// One poll. A reused connection", "// What the server handed out with one poll,"),
             ("relay_execute.inc", "// What the server handed out with one poll,", "static void relay_task(void*){"),
         ):
             assert source.count(start) == source.count(end) == 1, name
@@ -38,7 +40,7 @@ def main():
             assert first < last, name
             line = source[:first].count("\n") + 1
             (build / name).write_text(f"#line {line} {json.dumps(str(SOURCE))}\n" + source[first:last])
-        for suite in ("control_test", "supply_test", "modem_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
+        for suite in ("control_test", "supply_test", "modem_test", "ppp_test", "battery_task_test", "can_transport_test", "can_listener_test", "http_auth_test", "relay_intake_test", "telemetry_test", "passive_can_test", "json_status_test", "website_status_test"):
             binary = build / suite
             command = [os.environ.get("CXX", "clang++"), "-std=c++17", "-Wall", "-Wextra", "-Werror"]
             command += shlex.split(os.environ.get("CXXFLAGS", ""))

@@ -28,6 +28,10 @@ struct Entry: TimelineEntry {
         guard let snapshot, snapshot.heatRequested else { return false }
         return snapshot.heatEndsAt.map { $0 > date } ?? true
     }
+    /// The board cannot say whether the heater is off, for example after a restart. May be true with no request.
+    var uncertain: Bool { snapshot?.heatUncertain == true }
+    /// The button sends Off.
+    var stops: Bool { heating || uncertain }
     /// A widget message is only worth showing for ten minutes.
     var message: String? {
         guard let snapshot, let text = snapshot.message, let at = snapshot.messageAt,
@@ -103,7 +107,7 @@ struct LeafyWidgetView: View {
         if let message = entry.message {
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption2.weight(.medium)).foregroundStyle(Theme.error).lineLimit(2)
-        } else if entry.heating, entry.snapshot?.heatUncertain == true {
+        } else if entry.uncertain {
             Label("Usikker varmestatus", systemImage: "questionmark.circle.fill")
                 .font(.caption2.weight(.semibold)).foregroundStyle(Theme.warn).lineLimit(2)
         } else if entry.heating {
@@ -172,24 +176,26 @@ struct LeafyWidgetView: View {
 private struct HeatCircle: View {
     let entry: Entry
     let size: CGFloat
-    private var enabled: Bool { entry.snapshot != nil && (entry.heating || entry.snapshot?.canControl == true) }
+    private var enabled: Bool { entry.snapshot != nil && (entry.stops || entry.snapshot?.canControl == true) }
 
     var body: some View {
-        Button(intent: HeatIntent(turnOn: !entry.heating)) {
+        Button(intent: HeatIntent(turnOn: !entry.stops)) {
             ZStack {
                 if entry.heating {
                     Circle().stroke(Theme.orange.opacity(0.25), lineWidth: 4).frame(width: size + 14, height: size + 14)
                     Circle().fill(LinearGradient(colors: [Theme.orangeLight, Theme.orange], startPoint: .topLeading, endPoint: .bottomTrailing))
+                } else if entry.uncertain {
+                    Circle().fill(Theme.warnBackground)
                 } else {
                     Circle().fill(enabled ? Theme.background : Color.secondary.opacity(0.1))
                 }
                 VStack(spacing: size > 130 ? 8 : 5) {
-                    Image(systemName: entry.heating ? "stop.fill" : "heat.waves")
+                    Image(systemName: entry.stops ? "stop.fill" : "heat.waves")
                         .font(.system(size: size > 130 ? 24 : 18, weight: .semibold))
-                        .foregroundStyle(entry.heating ? Color(white: 0.1) : enabled ? Theme.orange : .secondary)
-                    Text(entry.heating ? "Stopp varme" : "Start varme")
+                        .foregroundStyle(entry.stops ? Color(white: 0.1) : enabled ? Theme.orange : .secondary)
+                    Text(entry.stops ? "Stopp varme" : "Start varme")
                         .font(size > 130 ? .headline : .caption.weight(.semibold))
-                        .foregroundStyle(entry.heating ? Color(white: 0.1) : enabled ? .primary : .secondary)
+                        .foregroundStyle(entry.stops ? Color(white: 0.1) : enabled ? .primary : .secondary)
                 }
             }
             .frame(width: size, height: size)

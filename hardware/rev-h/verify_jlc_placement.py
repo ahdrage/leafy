@@ -7,8 +7,13 @@ at the position and angle the CPL gives, and compares its pads with the pads of 
 works out the angle and position at which the library pads fit best, so a wrong line comes with its fix
 (the fix goes into JLC_ROT_PART or JLC_ORIGIN_PART in export_rev_h.py).
 
-    $PY verify_jlc_placement.py [-v] [cpl.csv]     the CPL of the current revision in exports/ when left out;
-                                                   -v lists every part, not only the flagged ones
+    $PY verify_jlc_placement.py [-v] [--json=out.json] [cpl.csv]
+                                                   the CPL of the current revision in exports/ when left out;
+                                                   -v lists every part, not only the flagged ones; --json
+                                                   also writes the result to a file
+
+export_rev_h.py runs this on the CPL it is about to publish, and publishes nothing when a part is flagged. A part
+that is missing from the CPL, listed twice, or not in design.py is flagged as well.
 
 Run it with the Python that has pcbnew (see README). Only LCSC part numbers are sent, nothing about the
 project. Answers are kept for a day in tmp/jlc-footprints/ at the top of the repository (not in git), and
@@ -24,7 +29,7 @@ that pattern fits at one angle only.
 
 Exit code 1 when a part is flagged. JLC angles are counter-clockwise, origin bottom-left, y up.
 """
-import csv, json, math, subprocess, sys, time
+import csv, hashlib, json, math, subprocess, sys, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -37,7 +42,8 @@ UNIT = 0.254            # EasyEDA footprint units are 10 mil
 POS_TOL = 0.20          # mm between the CPL position and the best-fit position before a part is flagged
 FIT_TOL = 0.45          # mm a library pad may sit from its KiCad pad after the best fit (footprints differ a little)
 BIDIRECTIONAL = ('D3',)  # two-pad diodes that may sit either way round
-ARGS = [a for a in sys.argv[1:] if a != '-v']
+ARGS = [a for a in sys.argv[1:] if a != '-v' and not a.startswith('--json=')]
+JSON_OUT = next((Path(a.split('=', 1)[1]) for a in sys.argv[1:] if a.startswith('--json=')), None)
 VERBOSE = '-v' in sys.argv[1:]
 STEM = f'leafy-4g-rev-{D.REV.lower().replace(".", "")}'
 CPL = Path(ARGS[0]) if ARGS else HERE / 'exports' / f'{STEM}-CPL-JLCPCB.csv'
@@ -122,6 +128,14 @@ parts = {p['ref']: p for p in D.PARTS if p['bom']}
 rows = list(csv.DictReader(open(CPL)))
 cache, flagged, checked = {}, [], 0
 print(f'{CPL.name}: {len(rows)} placements')
+listed = [r['Designator'] for r in rows]
+for refs, what in ((sorted(set(parts) - set(listed)), 'MISSING from the CPL'),
+                   (sorted({x for x in listed if listed.count(x) > 1}), 'listed MORE THAN ONCE'),
+                   (sorted(set(listed) - set(parts)), 'NOT A PLACED PART in design.py')):
+    if refs:
+        flagged += refs
+        print(f'  {", ".join(refs)}: {what}')
+rows = [r for r in rows if r['Designator'] in parts]
 for r in rows:
     ref = r['Designator']
     part = parts[ref]
@@ -168,4 +182,8 @@ for r in rows:
               f'{deg:4.0f} ({how}, worst pad {worst:.2f} mm){note}' + ('   <-- CHECK' if bad else ''))
 print(f'{checked} placements compared with JLCPCB library footprints, {len(flagged)} flagged'
       + (': ' + ', '.join(flagged) if flagged else ''))
+if JSON_OUT:
+    JSON_OUT.write_text(json.dumps(dict(
+        cpl=CPL.name, cpl_sha256=hashlib.sha256(CPL.read_bytes()).hexdigest(), placements=len(listed), compared=checked,
+        flagged=flagged, library_footprints={code: title for code, (title, _, _) in sorted(cache.items())}), indent=1) + '\n')
 sys.exit(1 if flagged else 0)

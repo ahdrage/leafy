@@ -8,7 +8,7 @@ Use the current source tree for the November firmware. Older firmware ZIPs are h
 
 For a fresh portable setup, see [the build guide](../../docs/BUILD-GUIDE.md). The commands below also document the original local tool layout.
 
-The same sources also build the **Rev H 4G board** (`-e leaf_rev_h`). That build has never run on hardware; see [Rev H.4](#rev-h4-4g-board-supply-rules-shutdown-and-lte--12-december-2026). Plain `pio run` still means Rev G.
+The same sources also build the **Rev H 4G board** (`-e leaf_rev_h`). That build first ran on a board on 28 December 2026, and on 12 V on 31 December: LTE works, CAN and the car are untested; see [Rev H.4](#rev-h4-4g-board-supply-rules-shutdown-and-lte--12-december-2026). Plain `pio run` still means Rev G.
 
 ## Configure, build and flash
 
@@ -36,9 +36,9 @@ Set `LEAF_RELAY_URL` in private `include/settings.hpp` to the server's HTTPS add
 - With the HTTPS client the image is about 1.1 MB, so the project now uses ESP-IDF's `partitions_singleapp_large.csv` (1.5 MB app). **Flash the full build** with `-t upload`, which writes bootloader, partition table and app. Flashing only the app at the old offsets will not boot.
 - **Not yet measured:** current draw with the relay running, and behaviour on the real router. The open TLS connection and a request every 25 s add some load to the 4–9 mA observed before. See [what to measure](#parked-consumption-with-the-relay-what-to-measure).
 
-### Changes of 12 December 2026 (not flashed, not tested on the board)
+### Changes of 12 December 2026 (flashed 23 December, On and Off confirmed 27 December)
 
-These follow points 10–13 of the H.3 engineering review. They pass the host checks and compile; none of it has run on the board or in the car.
+These follow points 10–13 of the H.3 engineering review. They pass the host checks. On 23 December 2026 the Rev G board was flashed with them (all hashes verified). It booted, joined a new Wi-Fi network, served its web page and polled the relay server without errors for a few minutes. It then went silent twice, on Wi-Fi and the serial port at once and without an error in the log, and came back with a cold start when the car was switched on. That points to the 12 V input (supervisor cutoff or a loose connection), but no voltage was measured. Afterwards it ran 8 minutes with 233 of 233 pings and 23 of 23 page loads answered. On 27 December the board refused Heat on at a protected-supply reading of 11.6 V, as intended with a limit of 11.9 V. At the owner's request the test unit's private `LEAF_MIN_HEAT_VPWR` was then set to 11.5 V and flashed, and the owner reported that Heat on and Heat off both work from the app through the relay. **11.5 V lies below the nominal 11.67 V hardware cutoff:** the board can lose power before the low-voltage Off or the 15-minute Off is sent. It is a temporary setting until the car's 12 V battery is charged or replaced. The 15-minute Off, the refusal reasons and the restart Off have not been tested on the board.
 
 **One expiry for a relayed On.** The server gives an On 10 s from the tap on the phone and sends two figures with it: `ttlMs`, the time the On had left when the server handed it out, and `heldMs`, how long the server had held the poll by then. The board has no clock it can trust, but it knows how long its own poll took. Whatever part of that the hold does not explain may have passed after the hand-out, so the board takes all of it off the time left, plus one sixteenth of the poll time because its clock can run slow in light sleep (`leaf::relay_on_budget_ms` in `include/control.hpp`). If nothing is left, if the figures do not add up, or if the server sent no expiry at all, the On is refused with 409 (`reason` `expired` or `no_expiry`) and never queued. An admitted On may wait in the one-slot queue for what is left of its time, at most one second as before. Off is never checked this way.
 
@@ -76,7 +76,7 @@ Nothing below has been measured. The 4–9 mA figure is from before the relay.
 
 ## Rev H.4 (4G board): supply rules, shutdown and LTE — 12 December 2026
 
-**Not flashed and not run on any board.** There is no Rev H board yet. Everything in this section passes the host checks and compiles for both boards; none of it has met a modem, a SIM or a car. It follows points 07–09 of the H.3 engineering review.
+**First run on a Rev H.6 board on 28 December 2026 on USB power, and on 12 V on 31 December, with CAN writes locked.** See [First bench run](#first-bench-run-28-december-2026) and [On 12 V](#on-12-v-31-december-2026). The rest of this section passes the host checks and compiles for both boards, but has not met a car. It follows points 07–09 of the H.3 engineering review.
 
 One source tree builds both boards. `pio run` without `-e` still builds and uploads **Rev G only** (`default_envs` in `platformio.ini`). Rev H is built with:
 
@@ -114,7 +114,7 @@ The firmware never concludes anything about the supply from a low 12 V reading. 
 - **The 12 V reading is "valid" or not.** A failed conversion, missing calibration or a reading below `LEAF_VPWR_VALID_MIN` (9 V) is not a car battery. It blocks On, and it is reported as `batteryValid: false` instead of looking like a low voltage. A failed conversion never triggers the fast shutdown below; it takes the ten-second path.
 - **`LEAF_BENCH_MODE true`** is the only bench mode: a label in the status (`supplySource: "bench"`). The build fails if it is combined with CAN writes.
 
-New status fields in `/api/v1/status` (schema version still 1, every earlier field unchanged): `batteryValid`, `supplySource` (`car`, `usb`, `unknown`, `bench`, `not_indicated`), `uncertainAfterRestart`, `lte` (the modem sequence's state; `none` on Rev G). The text status has the same four facts as new lines at the end. The server passes them on since API 1.2.0 (`supply.source`, `supply.batteryValid`, `uncertainAfterRestart`, `lte`), and the app has its own text for the refusal reasons `usb_power`, `supply_unknown` and `bench_mode`. The app does not show the supply source anywhere else yet.
+New status fields in `/api/v1/status` (schema version still 1, every earlier field unchanged): `batteryValid`, `supplySource` (`car`, `usb`, `unknown`, `bench`, `not_indicated`), `uncertainAfterRestart`, `lte` (the modem sequence's state; `none` on Rev G). The text status has the same four facts as new lines at the end. The server passes them on since API 1.2.0 (`supply.source`, `supply.batteryValid`, `uncertainAfterRestart`, `lte`), and the app has its own text for the refusal reasons `usb_power`, `supply_unknown` and `bench_mode`. The app shows `uncertainAfterRestart` as an uncertain heat state with a Stop button, in the app and in the widget. It does not show the supply source anywhere else yet.
 
 ### Shutdown when the supply goes (point 08)
 
@@ -122,10 +122,12 @@ The Rev H supervisor cuts the regulator about 1.3 s after VPWR falls below about
 
 - While a heat request stands or a sequence runs, the 12 V input is now read **ten times a second** instead of once (once a second when parked, as before).
 - `LEAF_SHUTDOWN_VPWR` (11.95 V on Rev H, 0 = off on Rev G): three readings in a row below it start the shutdown at once. An Off goes out if heat is requested, once per low-voltage episode, and the modem is told to switch off in order (PPP closed, 3 s PWRKEY pulse, wait for the 1.8 V output to drop, then the supply off). The log says whether the modem's switch-off was confirmed. The state is released when the reading is 0.15 V above the level again.
+- **An On is decided on a reading taken when it is handled**, and once more after the flash write below, so a supply that has just fallen refuses it. On Rev H the newest reading of the supply source must also agree with the filtered one. Before 28 December the reading could be a second old.
+- **A running Off is left to finish.** A second tap joins it. The timer and the low-voltage rule wait for it, and still make their own attempt if it fails.
 - The ten-second rule stays for the range between the two levels. The supervisor stays as it is: it protects the 12 V battery even if the firmware hangs.
 - **What firmware cannot do:** an Off takes 2.4 s on the bus and starts 0.2–0.3 s after the level is crossed. It only completes if VPWR takes about 1.4 s or more to fall from 11.95 V to 11.67 V. A sudden loss (fuse, connector) leaves no time for either the Off or the modem. That needs hold-up energy in the hardware.
 - **The heat mark.** One byte in flash (NVS `leaf` / `heat`) is written before the first frame of an On and cleared when an Off sequence has been sent in full. If it cannot be written, the On is refused (`lastCommandError` carries the flash error) and nothing is sent. Two flash writes per heating session.
-- **After a restart with the mark set** the status says `uncertainAfterRestart: true` and shows the heat request as standing. When the 12 V reading is valid and CAN writes are enabled, the board makes the one Off attempt the lost timer owed, three seconds later. Sent in full, it clears the mark. If it cannot be sent, the request stays marked as uncertain and nothing is repeated; an Off from the user settles it. With CAN locked or no valid reading, nothing is sent and the flag stays. Nothing here makes an On easier: a restart never sends On, and an On still needs every earlier check plus the supply source and the flash write.
+- **After a restart with the mark set** the status says `uncertainAfterRestart: true`. When the 12 V reading is valid and CAN writes are enabled, the heat request is shown as standing and the board makes the one Off attempt the lost timer owed, three seconds later. While another sequence runs, that Off stays owed. Sent in full, it clears the mark. If it cannot be sent, the request stays marked as uncertain and nothing is repeated; an Off from the user settles it. With CAN locked or no valid reading, nothing is sent and the flag stays. Nothing here makes an On easier: a restart never sends On, and an On still needs every earlier check plus the supply source and the flash write.
 
 ### LTE (point 09)
 
@@ -134,9 +136,12 @@ The Rev H supervisor cuts the regulator about 1.3 s after VPWR falls below about
 1. Out of reset the modem supply is on. If the 1.8 V output says the modem is off: 200 ms PWRKEY pulse, wait up to 20 s for 1.8 V (8 s blind if the reading is not available), then `AT` once a second for up to 20 s.
 2. If the modem is on or the reading is unknown: `AT` three times. No answer: `+++` with 1.2 s of silence on each side (a modem left in data mode by a restart of the MCU), `AT` three times again. Still silent: the on-pulse if the 1.8 V output does not show a running modem, otherwise the failure `mute`.
 3. `ATE0`; after an escape also `ATH` (skipped if refused); `AT+CGDCONT=1,"IP","<APN>"` when `LEAF_LTE_APN` is set.
-4. `AT+CPIN?` until `READY` (20 s), `AT+CEREG?` every 2 s until registered at home or roaming (3 min).
-5. `ATD*99#`, `CONNECT`, then PPP over the same UART through esp-netif (lwIP PPP, IPv4 only, PAP when `LEAF_LTE_USER` is set). An IP address within 30 s makes the link `online`.
+4. `AT+CPIN?` until `READY` (30 s; 12 s was seen after a restart during a data call), `AT+CEREG?` every 2 s until registered at home or roaming (3 min).
+5. `ATD*99#`, `CONNECT` (55 s; SIMCom allows the module 50 s), then PPP over the same UART through esp-netif (lwIP PPP, IPv4 only, PAP when `LEAF_LTE_USER` is set). An IP address within 30 s makes the link `online`.
 6. Any failure closes PPP, waits for it to end, and backs off 5 s, doubling to 5 min. Every third failure in a row is a full power cycle. The modem supply is switched on at most four times in any hour. Two stable minutes online clear the failure count.
+7. A command is not sent again, and the next one is not sent, until the answer has come or 6 s have passed (SIMCom: 5 s). `ATH` is sent once and may take 55 s.
+8. PPP reports its own end. If that report is lost, the UART is taken back 15 s after the stop was asked for (lwIP is done within 12 s).
+9. The modem has to be switched off but the 1.8 V reading is not available: it is asked with `AT` first, and with `+++` and `AT` again. If it answers it gets the off-pulse; if not, the supply is cut without a pulse, which would start a modem that is off. When the 12 V supply is about to go there is no time to ask.
 
 The relay client runs when either Wi-Fi or LTE has an address. Wi-Fi is unchanged and is preferred as the route when both are up. The local web page is for the home network: a connection that arrives on the mobile address is closed at once.
 
@@ -158,9 +163,42 @@ All have defaults in `src/main.cpp`, so a `settings.hpp` from before this change
 
 A unit calibrated with `LEAF_MIN_HEAT_VPWR 11.9f` (the tested Rev G unit) needs a matching `LEAF_SHUTDOWN_VPWR` below it before the Rev H build accepts the pair.
 
+### First bench run, 28 December 2026
+
+One Rev H.6 board, powered from a Mac's USB-C port, `LEAF_BENCH_MODE true`, `LEAF_CAN_WRITE_ENABLED false`; the relay only in the last step. The LTE steps used `LEAF_LTE_ON_USB true`. No 12 V, no oscilloscope.
+
+| Check | Result |
+| --- | --- |
+| Voltages on USB (meter) | 3V3 3.31 V, TP5 3.90 V, VPWR 0 V |
+| Flashing | Automatic reset and download mode work; no buttons needed |
+| Modem on USB with the default setting | Switched off in order and kept off |
+| SIM and network | Hologram SIM, no PIN, no login. `AT+CPIN?`, `AT+CEREG?`, `AT+CGDCONT`, `ATD*99#` work as written. Registered as roaming (`0,5`) on Telenor LTE, CSQ 22 |
+| APN | Left empty: the network gave `hologram` by itself |
+| PPP | Up in about 0.3 s after `CONNECT`; the module answers LCP echo |
+| Data | **Failed at first**, see below. With the fix 10 of 10 page fetches in about three minutes, half of them HTTPS, and no drop in the four-minute run |
+| Server over LTE | Works against a separate test server: status arrives, and On and Off reach the board and are answered in about 1 s. Both were refused with 403 because CAN writes are locked, so neither an accepted command nor the `usb_power` refusal has been seen on a board |
+| The firmware with the fixes for [review 2](../../hardware/reviews/2026-12-12/REVIEW-2-FIXES.md) | Online over LTE 18 s after a restart during a data call and 2 s after a start with the modem running and idle. On and Off answered in about 1 s (403, CAN locked). With LTE not allowed on USB the modem is switched off in order, confirmed 3.3 s after the pulse began |
+| MCU restart during a data call | `+++` and `ATH` recover the modem; online again after about 18 s |
+
+**Fault found and fixed: no route over LTE.** PPP had an address, but every connection ended in "Host is unreachable" or a failed name lookup. ESP-IDF chooses the default route when the address arrives, and lwIP marks the PPP link up only after that, so PPP was passed over. `ppp_event` now asks ESP-IDF to choose again when PPP reports the link up. Wi-Fi keeps its priority by route order; that combination has not been tried.
+
+Two observations without a proven cause: the modem was already running after a flash although the firmware had not pressed PWRKEY, and the very first data call dropped after ten seconds (probably the modem ending the call from before the restart; not seen again).
+
+`settings.hpp` for the car's Rev G unit does not build for Rev H (`LEAF_MIN_HEAT_VPWR` 11.5 lies below the default `LEAF_SHUTDOWN_VPWR`). Use a separate bench settings file. The server handles one board only, so a bench board must not share the car's relay URL and key.
+
+### On 12 V, 31 December 2026
+
+The same board and firmware on a bench supply, CAN writes still locked. Measurements and method: [bench test of the 4G board](../../hardware/rev-h/bench/README.md).
+
+- Online over LTE on 12 V alone, on 12 V and USB together, and on USB after 12 V was switched off.
+- `protectedSupplyVolts` read 13.25–13.37 V with 13.2 V on the meter at TP3, about 1 % high. `LEAF_ADC_CORRECTION` is 1.0 on this board; set it from a two-decimal meter reading.
+- 6 mA most of the time at 13.5 V with the relay connected, up to 9 mA, spikes to 15 mA on the supply's display.
+- `LEAF_BENCH_MODE` replaces the supply source in the status with `bench`, so the change between `car` and `usb` was not seen.
+- A restart caused by opening the serial port was over in 22 s, with the modem running through it.
+
 ### Not verified on hardware
 
-Nothing in this list has been tried. Each point needs the first Rev H board; the items marked *car* need the car as well.
+Except for what the two sections above cover, nothing in this list has been tried. Each point needs the first Rev H board; the items marked *car* need the car as well.
 
 1. **GPIO18 and GPIO19 as plain GPIOs.** That the USB-Serial-JTAG pads are released, that the modem supply stays on through a reset and a flash, and that PWRKEY sees no pulse at start-up. Check with a scope from power-on.
 2. **The four sense levels on GPIO3**, measured in each state, and what the node does while the modem or the multiplexer switches. The limits (0.31 / 1.05 / 1.77 V) are from nominal values.
@@ -172,7 +210,7 @@ Nothing in this list has been tried. Each point needs the first Rev H board; the
 8. **The shutdown level** (*car*): whether 11.95 V for 0.3 s is ever crossed in normal use (heater start, DC-DC switching off). A false trigger sends an Off and drops LTE. Watch VPWR during several heating sessions before relying on it.
 9. **A real supply collapse** (*car* or bench supply ramp): whether the Off and the modem switch-off finish before the supervisor cuts.
 10. **Restart with the mark set** (*car*): that the one Off after power returns does what the timer's Off does.
-11. **Consumption** with the modem registered and idle, online with the relay polling, and switched off (including what UART1's receive line does while the modem has no supply). Decide on modem sleep from that.
+11. **Consumption**: online with the relay polling it is about 6 mA (31 December, no average or short peaks). Still to measure: registered and idle, and switched off (including what UART1's receive line does while the modem has no supply). Decide on modem sleep from that.
 12. **The local web page from the mobile side:** that a connection to the mobile address is refused.
 13. **Wi-Fi and LTE together:** which route and which DNS servers are used, and what happens when one of them drops.
 

@@ -65,3 +65,11 @@ See [full session record](WEBSITE-BATTERY-2026-11-16.md) and [remaining physical
 ### Later the same day: native iOS prototype
 
 At the owner’s request, API/iOS work resumed. A SwiftUI app now provides setup, Keychain token storage, BMS percentage/age, protected supply and explicit heater requests. Pending/uncertain commands persist across restart and are never automatically replayed. The app and test targets build; seven host-model tests and 23 server tests pass. Interactive simulator checks exercised the real API with an isolated fake board, including On/Off, cancellation, stale/missing data, connection loss, commissioning lock and uncertain-result recovery. Xcode’s automated simulator test service could not attach, so UI checks were performed through the running simulator instead. No vehicle commands, firmware flash, GitHub push or physical iPhone installation occurred. See [app verification](../ios/verification/2026-11-16.md).
+
+## 28–31 December: the 4G board on the bench
+
+- The first of five assembled Rev H.6 boards was flashed and tested on USB power on 28 December. Mobile data failed at first because the firmware never chose the mobile link as its route; that was found and fixed. See the [first bench run](../firmware/leaf-heat/README.md#first-bench-run-28-december-2026).
+- The ten points of the second H.6 review were fixed in the firmware, server and app the same day. The car's board, server and app were not updated. See the [list of fixes](../hardware/reviews/2026-12-12/REVIEW-2-FIXES.md).
+- A [case for the 4G board](../enclosure/rev-h-v1/README.md) was designed. It has not been printed.
+- On 31 December the board passed its [12 V bench test](../hardware/rev-h/bench/README.md). It has not been in the car.
+- The repository got one entry page for each version: [4G](../4g/README.md) and [Wi-Fi](../wifi/README.md).

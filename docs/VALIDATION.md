@@ -1,5 +1,7 @@
 # Validation status — 16 November 2026
 
+**This page is about the Wi-Fi version (Rev G.5).** For the 4G version see its [bench test](../hardware/rev-h/bench/README.md). Later results for the Wi-Fi board, up to 27 December, are in the [firmware README](../firmware/leaf-heat/README.md).
+
 **Power observation:** the highest owner-reported bench-display reading was 9 mA, within a reported 4–9 mA range before battery telemetry was installed. At 12–14 V, 9 mA corresponds to approximately 0.108–0.126 W. The voltage paired with that observation was not recorded, so this is a calculation, not a measured maximum wattage. Short peaks, average parked consumption and consumption with the latest telemetry firmware still need measurement.
 
 **The prototype has demonstrated plugged-in On/Off, owner-reported unplugged On, and live dashboard/BMS battery display.** The latest dual-value firmware is flashed and the owner accepted the display. This is not complete validation for unattended vehicle use. See the [15 November commissioning record](COMMISSIONING-2026-11-15.md) and [16 November follow-up](WEBSITE-BATTERY-2026-11-16.md) for conditions and evidence provenance.

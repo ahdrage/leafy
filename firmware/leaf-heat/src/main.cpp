@@ -246,10 +246,12 @@ static void supply_sample(){
  supply_source=static_cast<int>(s.source);modem_sensed=s.valid?(s.modem_on?1:0):-1;
  if(sense_filter.settled())supply_settled=true;
 }
+[[maybe_unused]] static bool supply_agrees(){return sense_filter.source_agrees();} // Control task only.
 // Ten readings a second while the node is moving or the modem is being switched.
 [[maybe_unused]] static bool supply_fast(){return !sense_filter.settled()||modem_changing;}
 #else
 static void supply_sample(){} // Rev G has no supply indication. Nothing is read and nothing is inferred.
+[[maybe_unused]] static bool supply_agrees(){return true;}
 [[maybe_unused]] static bool supply_fast(){return false;}
 #endif
 // Why the supply forbids an On, as a short code; nullptr when it does not.
@@ -334,42 +336,48 @@ static void listen_task(void*){
  // full. Found set at start: the heater may be running with no timer behind it.
  bool mark=heat_mark_read(),resume_due=mark;
  restart_uncertain=mark;
+ const auto sample=[&](uint64_t now){
+  const leaf::Reading v=read_vpwr();const int mv=v.ok?v.mv:0;vpwr_mv=mv;
+  battery_valid=v.ok&&mv>=LEAF_VPWR_VALID_MIN*1000;
+  battery_ok=battery_valid&&mv>=LEAF_MIN_HEAT_VPWR*1000;
+  supply_sample();
+  // Three readings in a row below the shutdown level: the supervisor is about to cut the supply, so the
+  // Off goes out now. A failed conversion is not such a reading; it takes the ten-second path.
+  const bool below=v.ok&&mv<LEAF_SHUTDOWN_VPWR*1000;
+  critical_run=below?(critical_run<3?critical_run+1:3):0;
+  // Held until the reading is 0.15 V above the level again, so that the modem is not switched to and fro.
+  if(critical_run>=3)supply_critical=true;
+  else if(v.ok&&mv>=(LEAF_SHUTDOWN_VPWR+0.15f)*1000)supply_critical=false;
+  if(!battery_ok){
+   if(!low_since)low_since=now;
+   if(control.heating_requested()&&!control.switching_off()&&!low_off_sent&&(critical_run>=3||now-low_since>=10000)){
+    control.request(false,now,LEAF_CAN_WRITE_ENABLED,false);low_off_sent=true;
+   }
+  }else if(mv>(LEAF_MIN_HEAT_VPWR+0.2f)*1000){low_since=0;low_off_sent=false;}
+  // Ten readings a second while an Off may be owed; one a second when parked.
+  sample_due=now+(control.heating_requested()||control.busy()||supply_fast()?100:1000);
+ };
  while(true){
   auto now=now_ms();
-  if(now>=sample_due){
-   const leaf::Reading v=read_vpwr();const int mv=v.ok?v.mv:0;vpwr_mv=mv;
-   battery_valid=v.ok&&mv>=LEAF_VPWR_VALID_MIN*1000;
-   battery_ok=battery_valid&&mv>=LEAF_MIN_HEAT_VPWR*1000;
-   supply_sample();
-   // Three readings in a row below the shutdown level: the supervisor is about to cut the supply, so the
-   // Off goes out now. A failed conversion is not such a reading; it takes the ten-second path.
-   const bool below=v.ok&&mv<LEAF_SHUTDOWN_VPWR*1000;
-   critical_run=below?(critical_run<3?critical_run+1:3):0;
-   // Held until the reading is 0.15 V above the level again, so that the modem is not switched to and fro.
-   if(critical_run>=3)supply_critical=true;
-   else if(v.ok&&mv>=(LEAF_SHUTDOWN_VPWR+0.15f)*1000)supply_critical=false;
-   if(!battery_ok){
-    if(!low_since)low_since=now;
-    if(control.heating_requested()&&!low_off_sent&&(critical_run>=3||now-low_since>=10000)){
-     control.request(false,now,LEAF_CAN_WRITE_ENABLED,false);low_off_sent=true;
-    }
-   }else if(mv>(LEAF_MIN_HEAT_VPWR+0.2f)*1000){low_since=0;low_off_sent=false;}
-   // Ten readings a second while an Off may be owed; one a second when parked.
-   sample_due=now+(control.heating_requested()||control.busy()||supply_fast()?100:1000);
-  }
+  Request request{};const bool received=xQueueReceive(requests,&request,0)==pdTRUE;
+  // An On is decided on a reading taken now: when parked, the last one can be a second old.
+  if(now>=sample_due||(received&&request.on))sample(now);
   // Restart with the mark set. Once the 12 V reading is valid the sequencer gets the Off the lost timer
   // owed: one attempt per start, three seconds from now. With CAN locked nothing can be sent, and the
-  // uncertainty stays in the status.
-  if(resume_due&&battery_valid&&LEAF_CAN_WRITE_ENABLED){resume_due=false;control.resume_uncertain(now,3000);}
-  Request request;
-  if(xQueueReceive(requests,&request,0)==pdTRUE){
+  // uncertainty stays in the status. While a sequence runs the Off stays owed: Control would not take it.
+  if(resume_due&&battery_valid&&LEAF_CAN_WRITE_ENABLED&&!control.busy()){resume_due=false;control.resume_uncertain(now,3000);}
+  if(received){
    int outcome=REQUEST_EXPIRED;
    // Rev H: On needs the car supply as well as the voltage. Off needs neither.
-   const bool on_ok=battery_ok&&!supply_block();
-   const bool admit=request.on&&now<=request.expires_ms&&LEAF_CAN_WRITE_ENABLED&&on_ok&&!control.busy();
+   bool on_ok=battery_ok&&!supply_block()&&supply_agrees();
+   bool admit=request.on&&now<=request.expires_ms&&LEAF_CAN_WRITE_ENABLED&&on_ok&&!control.busy();
    int mark_error=0;
    // Before the first frame: if power fails after the On, the next start finds the mark.
-   if(admit&&!mark){mark_error=heat_mark_write(true);mark=mark_error==0;now=now_ms();}
+   if(admit&&!mark){
+    mark_error=heat_mark_write(true);mark=mark_error==0;now=now_ms();
+    // The write takes time. Look at the supply once more; a mark for an On that is not sent is cleared below.
+    if(mark){sample(now);on_ok=battery_ok&&!supply_block()&&supply_agrees();admit=on_ok;}
+   }
    if(!request.on||now<=request.expires_ms){
     last_error=0;
     if(admit&&!mark){last_error=mark_error;outcome=REQUEST_REFUSED;} // No record, no On.
@@ -377,7 +385,7 @@ static void listen_task(void*){
      // Re-arm for every admitted On, even if its wake transmission then fails:
      // Control retains an uncertain heat request in that case. Rejected On
      // requests must not postpone the current session's low-battery shutdown.
-     if(admit){low_since=0;low_off_sent=false;restart_uncertain=false;resume_due=false;}
+     if(admit){low_since=0;low_off_sent=false;restart_uncertain=false;resume_due=false;sample_due=now+100;}
      if(control.request(request.on,now,LEAF_CAN_WRITE_ENABLED,on_ok)){outcome=REQUEST_STARTED;off_pending=!request.on&&resume_due;}
      else{last_error=ESP_ERR_INVALID_STATE;outcome=control.attempted()?REQUEST_SEND_FAILED:REQUEST_REFUSED;}
     }
@@ -625,6 +633,20 @@ static bool relay_valid_id(const char* id){
  }
  return true;
 }
+// One poll. A reused connection can have been closed by the server or a proxy since the last reply. That only
+// shows when the next request fails, so `again` allows a second try on a new connection. Repeating a poll is
+// safe: the server hands a command out at most once. The status is built for each try: a dead connection can
+// take 40 s to fail, and the server counts a report's age from its arrival. round_trip: of the last try.
+static int relay_poll(esp_http_client_handle_t client,const char* url,char* status,size_t size,bool again,uint64_t* round_trip){
+ int code=-1;
+ for(int left=again?2:1;left>0&&code<0;left--){
+  status_json(status,size);
+  const uint64_t started=now_ms();
+  code=relay_post(client,url,status);
+  *round_trip=now_ms()-started;
+ }
+ return code;
+}
 // What the server handed out with one poll, and what the board answers. Kept free of HTTP and JSON
 // so that the host tests run the real decision.
 struct RelayCommand{bool on;bool has_expiry;int64_t ttl_ms,held_ms;bool extend;};
@@ -670,14 +692,8 @@ static void relay_task(void*){
  bool kept=false; // The last exchange succeeded, so the server may have left the connection open for reuse.
  while(true){
   if(!connected()){vTaskDelay(pdMS_TO_TICKS(1000));continue;}
-  status_json(status,sizeof(status));
-  uint64_t poll_started=now_ms();
-  int code=relay_post(client,poll_url,status);
-  // A reused connection can have been closed by the server or a proxy since the last reply. That only
-  // shows when the next request fails, so try once more on a new connection before backing off.
-  // Repeating a poll is safe: the server hands a command out at most once.
-  if(code<0&&kept){poll_started=now_ms();code=relay_post(client,poll_url,status);}
-  const uint64_t round_trip=now_ms()-poll_started; // Of the attempt that was answered.
+  uint64_t round_trip=0;
+  const int code=relay_poll(client,poll_url,status,sizeof(status),kept,&round_trip);
   kept=code==200;
   if(relay_connections!=logged_connections){
    logged_connections=relay_connections;
@@ -720,13 +736,14 @@ static void relay_task(void*){
 #if LEAF_BOARD_REV_H
 // LTE data path: PPP (lwIP, through esp_netif) over UART1 to the SIM7670G. The sequence that powers the
 // modem, attaches and recovers is leaf::Modem (modem.hpp, host-tested); this is only its wiring.
-// NOT VERIFIED ON HARDWARE. See the README for what has to be checked on the first board.
+// First run on a board on 28 December 2026, on USB power. See the README for what is still to be checked.
 static esp_netif_t* ppp_netif=nullptr;
 static esp_netif_driver_base_t ppp_driver{};
 static esp_pm_lock_handle_t modem_awake=nullptr;
 // ppp_route: UART bytes belong to PPP. ppp_dead: the PPP session has ended completely.
 static std::atomic<bool> ppp_route{false},ppp_dead{true};
 static bool ppp_started=false; // Modem task only: started and not yet asked to stop.
+static uint64_t ppp_stop_ms=0; // Modem task only: when it was last asked to stop.
 static esp_err_t ppp_transmit(void*,void* data,size_t length){
  if(!ppp_route)return ESP_FAIL;
  return uart_write_bytes(UART_NUM_1,data,length)==static_cast<int>(length)?ESP_OK:ESP_FAIL;
@@ -737,8 +754,26 @@ static esp_err_t ppp_post_attach(esp_netif_t* netif,esp_netif_iodriver_handle ha
 }
 static void ppp_event(void*,esp_event_base_t base,int32_t id,void*){
  if(base==IP_EVENT){lte_online=id==IP_EVENT_PPP_GOT_IP;return;}
+ // ESP-IDF picks the default route when the address arrives, but lwIP marks the PPP link up just after that,
+ // so PPP is passed over and nothing can be sent. Choose again now that the link is up; Wi-Fi keeps priority.
+ if(id==NETIF_PPP_ERRORNONE&&!ppp_dead){esp_netif_action_connected(ppp_netif,nullptr,0,nullptr);return;}
  // lwIP reports an error only when the session has ended, so an error counts as the end as well.
  if(id==NETIF_PPP_PHASE_DEAD||id==NETIF_PPP_CONNECT_FAILED||(id>NETIF_PPP_ERRORNONE&&id<NETIF_PP_PHASE_OFFSET)){lte_online=false;ppp_route=false;ppp_dead=true;}
+}
+static void ppp_data(bool on){
+ if(on){ppp_started=true;ppp_dead=false;ppp_route=true;esp_netif_action_start(ppp_netif,nullptr,0,nullptr);}
+ // Closes in the background; the events above report the end. Also called after PPP ended by itself,
+ // so that esp-netif stops treating the interface as a route.
+ else if(ppp_started){ppp_started=false;ppp_stop_ms=now_ms();esp_netif_action_stop(ppp_netif,nullptr,0,nullptr);}
+}
+// Has PPP let go of the UART? lwIP is done 12 s after the stop (two terminate requests, 6 s each), but its event
+// is lost when the event queue is full. Without this the modem's answers would go to PPP until the next restart.
+static bool ppp_idle(){
+ if(!ppp_dead&&!ppp_started&&now_ms()-ppp_stop_ms>=15000){
+  ESP_LOGW(TAG,"LTE: the end of PPP was never reported; the UART is taken back");
+  lte_online=false;ppp_route=false;ppp_dead=true;
+ }
+ return ppp_dead;
 }
 // The local web page is for the home network. A connection that arrives on the mobile address is closed.
 static esp_err_t http_open(httpd_handle_t,int fd){
@@ -758,13 +793,7 @@ static void modem_task(void*){
  port.rail=[](bool on){gpio_set_level(MODEM_PWR_EN,on);};
  port.pwrkey=[](bool pressed){gpio_set_level(MODEM_PWRKEY,pressed);}; // High drives the transistor that pulls PWRKEY low.
  port.send=[](const char* text){uart_write_bytes(UART_NUM_1,text,strlen(text));};
- port.data=[](bool on){
-  if(on){ppp_started=true;ppp_dead=false;ppp_route=true;esp_netif_action_start(ppp_netif,nullptr,0,nullptr);}
-  // Closes in the background; the events above report the end. Also called after PPP ended by itself,
-  // so that esp-netif stops treating the interface as a route.
-  else if(ppp_started){ppp_started=false;esp_netif_action_stop(ppp_netif,nullptr,0,nullptr);}
- };
- port.idle=[]{return ppp_dead.load();};
+ port.data=ppp_data;port.idle=ppp_idle;
  static leaf::Modem modem(port,LEAF_LTE_APN);
  static uint8_t buffer[512];
  char line[96];size_t used=0;bool allowed=false,was_up=false,awake=false;
@@ -773,7 +802,7 @@ static void modem_task(void*){
  while(!supply_settled&&now_ms()<3000)vTaskDelay(pdMS_TO_TICKS(50));
  while(true){
   allowed=leaf::lte_allowed(static_cast<leaf::Source>(supply_source.load()),supply_critical,LEAF_LTE_ON_USB,allowed);
-  modem.allow(allowed);
+  modem.allow(allowed,supply_critical);
   // Light sleep stops the UART, so it is held off while the modem or its rail is in use.
   if(modem.powered()!=awake){
    awake=modem.powered();

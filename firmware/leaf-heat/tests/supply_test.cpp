@@ -78,6 +78,13 @@ int main() {
         CHECK(!leaf::lte_allowed(Source::Unknown, false, true, false));  // Never started on an unknown source...
         CHECK(leaf::lte_allowed(Source::Unknown, false, false, true));   // ...and not stopped by a spell of bad readings.
     });
+    test("the newest source reading is compared with the filtered one; a modem being switched does not count", [] {
+        leaf::SenseFilter f; CHECK(!f.source_agrees());
+        for (int i = 0; i < 3; i++) f.sample(620);
+        CHECK(f.source_agrees()); f.sample(2060); CHECK(f.source_agrees());   // Car both times, the modem came on.
+        f.sample(0); CHECK(!f.source_agrees()); CHECK(f.stable().source == leaf::Source::Car);
+        f.sample(-1); CHECK(!f.source_agrees());
+    });
     std::cout << count << " tests, " << failures << " failures\n";
     return failures ? 1 : 0;
 }

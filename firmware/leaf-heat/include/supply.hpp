@@ -39,6 +39,8 @@ class SenseFilter {
  }
  const Sense& stable() const{return stable_;}
  bool settled() const{return run_>=kAgree;}
+ // The newest reading names the same source as the filtered state. The modem's part of the node may be moving.
+ bool source_agrees() const{return last_.valid&&stable_.valid&&last_.source==stable_.source;}
 };
 // Why an On may not start because of the supply, as a short code; nullptr when the supply does not
 // object. `indicated` is false on Rev G, which has nothing to read: there the 12 V limit alone

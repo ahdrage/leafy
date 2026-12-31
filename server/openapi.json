@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Leafy local vehicle API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "One-car bridge between the Leafy app and the board, on a private network or in relay mode. A command acceptance never confirms actual heating. No offline command queue. An On request has one 10-second expiry from the user's tap to the board and is never replayed; Off has no expiry on the way. Main-battery SOC requires updated firmware and an awake CAN bus. Fields marked 'since 1.1.0' or 'since 1.2.0' are absent on older servers: clients must treat them as optional."
   },
   "servers": [
@@ -140,7 +140,7 @@
             }
           },
           "409": {
-            "description": "Delivery busy/idempotency conflict (Error), or a rejection (CommandResult): the board refused, the On expired on the way (reason expired), or heat was already requested (reason already_requested). Nothing was sent to the car.",
+            "description": "Delivery busy/idempotency conflict (Error), or a rejection (CommandResult): the board refused, the On expired on the way (reason expired), or heat was already requested (reason already_requested). Nothing was sent to the car. In relay mode an Off is never delivery_busy because of an On that the board has not collected: that On is withdrawn (reason cancelled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -653,6 +653,7 @@
           "reason": {
             "enum": [
               "device_not_connected",
+              "cancelled",
               "expired",
               "no_expiry",
               "already_requested",
@@ -662,7 +663,7 @@
               "supply_unknown",
               "bench_mode"
             ],
-            "description": "Present when the outcome needs a specific explanation. With outcome rejected nothing was sent to the car: device_not_connected (relay: the board was not connected), expired (On was older than 10 s when the board collected it or when it reached the board), no_expiry (the board got an On without an expiry and refused it), already_requested (heat was already requested; the timer was not restarted), not_started (the board could not start: low or unknown voltage, or a sequence was running). With outcome unknown: send_failed (the board could not send the first CAN frames; check the car). Since 1.2.0: usb_power (the board runs on USB power only and refuses heat on), supply_unknown (the board cannot tell its supply and refuses heat on), bench_mode (firmware built for the bench, CAN locked)."
+            "description": "Present when the outcome needs a specific explanation. With outcome rejected nothing was sent to the car: device_not_connected (relay: the board was not connected), expired (On was older than 10 s when the board collected it or when it reached the board), no_expiry (the board got an On without an expiry and refused it), already_requested (heat was already requested; the timer was not restarted), cancelled (since 1.3.0; relay: Off was requested before the board collected this On, so the On was withdrawn), not_started (the board could not start: low or unknown voltage, or a sequence was running). With outcome unknown: send_failed (the board could not send the first CAN frames; check the car). Since 1.2.0: usb_power (the board runs on USB power only and refuses heat on), supply_unknown (the board cannot tell its supply and refuses heat on), bench_mode (firmware built for the bench, CAN locked)."
           }
         },
         "required": [

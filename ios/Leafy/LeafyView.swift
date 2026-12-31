@@ -130,8 +130,9 @@ struct LeafyView: View {
                 VStack(spacing: 10) {
                     notice(text, extra: endsAt.map { "Leafy ber bilen slå av kl. \(Theme.clock($0))." },
                            color: Theme.warn, background: Theme.warnBackground, id: "uncertain")
-                    if model.canExtend {
-                        Button("Prøv å starte på nytt") { Task { await model.send(.on, extend: true) } }
+                    // After a restart the board may show no request. A plain On is then the right one.
+                    if model.canExtend || model.canHeatOn {
+                        Button("Prøv å starte på nytt") { Task { await model.send(.on, extend: model.canExtend) } }
                             .font(.footnote).tint(.secondary).accessibilityIdentifier("extendHeat")
                     }
                 }

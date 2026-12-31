@@ -84,4 +84,15 @@ test("resume never replaces a standing request or a running sequence, and a fail
  CHECK(d.heating_requested()&&d.aborted()&&!d.busy());CHECK(d.auto_off_seconds(3000)==0);
  ok=true;d.tick(4000);d.tick(900000);CHECK(v.size()==1); // ...and there is no second automatic attempt.
 });
+test("Off during a running Off joins it; one that has missed its deadline is started afresh",[]{
+ std::vector<leaf::Frame>v;leaf::Control c([&](const leaf::Frame&f){v.push_back(f);return true;});
+ CHECK(c.request(false,0,true,false));c.tick(100);c.tick(200);
+ CHECK(c.request(false,250,true,false));CHECK(c.attempted()&&c.busy());
+ for(int i=3;i<=24;i++)c.tick(i*100);
+ CHECK(v.size()==26);CHECK(!c.busy()&&!c.aborted());
+ v.clear();CHECK(c.request(false,10000,true,false));c.tick(10100);      // The task then stalls for a second.
+ CHECK(c.request(false,11100,true,false));CHECK(v.size()==5);           // Joining would abort with it: new wake frames.
+ for(int i=1;i<=24;i++)c.tick(11100+i*100);
+ CHECK(v.size()==29);CHECK(!c.busy()&&!c.aborted());
+});
 std::cout<<count<<" tests, "<<failures<<" failures\n";return failures?1:0;}

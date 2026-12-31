@@ -2,7 +2,7 @@
 
 **Status, 16 November 2026:** API/iOS work resumed. The [native Leafy app](../ios/README.md) is built and has been exercised in the iPhone simulator against this API with a fake board. Seven app-model tests and 23 server tests pass. Physical iPhone/vehicle use through the bridge remains unvalidated; the existing board-hosted website still works independently.
 
-**Status, 12 December 2026:** changes after the H.3 engineering review of 12 December 2026, points 10–13: one expiry for On from phone to board, status age and Off countdown in `/v1/status`, a guard against restarting the timer by accident, and connection reuse for the board. 52 server tests pass. **Not deployed to Railway**, and the board in the car still runs the earlier firmware. Deploy the server before flashing the board: firmware with these changes refuses a relayed On from a server that sends no expiry (Off still works).
+**Status, 12 December 2026:** changes after the H.3 engineering review of 12 December 2026, points 10–13: one expiry for On from phone to board, status age and Off countdown in `/v1/status`, a guard against restarting the timer by accident, and connection reuse for the board. 52 server tests pass. Deployed to Railway on 23 December 2026, before the Rev G board was flashed with the matching firmware the same day (see the [firmware README](../firmware/leaf-heat/README.md#changes-of-12-december-2026-flashed-23-december-on-and-off-confirmed-27-december)). That order matters: firmware with these changes refuses a relayed On from a server that sends no expiry (Off still works).
 
 A small, single-car API bridge. It runs on a Mac, Raspberry Pi, or other computer on the same network as Leafy. No cloud account or database service is required. Node.js 22 or newer is the only server dependency.
 
@@ -14,7 +14,7 @@ The server must be awake and able to reach the car. The iPhone must be able to r
 
 ## Cloud hosting on Railway (relay mode)
 
-**Status, 25 November 2026:** deployed to Railway and tested end to end with a fake board and the iOS app. The real board still runs the previous firmware and is not connected yet; it needs the relay firmware flashed (see [firmware README](../firmware/leaf-heat/README.md#relay-mode)).
+**Status, 25 November 2026:** deployed to Railway and tested end to end with a fake board and the iOS app. The real board got the relay firmware on 26 November (see [firmware README](../firmware/leaf-heat/README.md#relay-mode)).
 
 ```text
 iPhone app → HTTPS → Leafy API on Railway ← HTTPS long-poll ← Leafy board (home Wi-Fi)
@@ -124,13 +124,13 @@ The app should save the UUID and command before sending. A duplicate ID returns 
 Command outcomes:
 
 - `accepted` (HTTP 202): Leafy queued the request. This is **not confirmation that the heater is running or stopped**. Subsequent `lastCommandError` may reveal CAN failure, but no car climate-state decoder is implemented.
-- `rejected`: nothing was sent to the car. `reason` says why when there is a specific cause: `device_not_connected`, `expired` (On older than 10 s at hand-out or on arrival at the board), `no_expiry` (the board got an On without an expiry), `already_requested`, `not_started` (low or unknown protected voltage, or a busy sequence). Without a reason: the board rejected the request, e.g. commissioning lock. From a Rev H.4 board also `usb_power` (the board runs on USB power only), `supply_unknown` (it cannot tell where its power comes from) and `bench_mode` (firmware built for the bench, CAN locked): heat on is refused in all three.
+- `rejected`: nothing was sent to the car. `reason` says why when there is a specific cause: `device_not_connected`, `expired` (On older than 10 s at hand-out or on arrival at the board), `no_expiry` (the board got an On without an expiry), `already_requested`, `cancelled` (relay: Off was requested before the board collected this On, which was then withdrawn), `not_started` (low or unknown protected voltage, or a busy sequence). Without a reason: the board rejected the request, e.g. commissioning lock. From a Rev H.4 board also `usb_power` (the board runs on USB power only), `supply_unknown` (it cannot tell where its power comes from) and `bench_mode` (firmware built for the bench, CAN locked): heat on is refused in all three.
 - `pending`: another request with this ID is still in progress. Poll its command-result URL.
 - `unknown`: delivery may have happened but the response/result was lost, or the board could not send its first CAN frames (`reason: send_failed`). Check the car; never automatically resend On with a new ID.
 
-Status from a Rev H.4 board also carries `supply.source` (`car`, `usb`, `unknown`, `bench`, `not_indicated`), `supply.batteryValid`, `uncertainAfterRestart` and `lte`. Older firmware leaves them out; the server then answers `null` (or `false` for `uncertainAfterRestart`). API version 1.2.0.
+Status from a Rev H.4 board also carries `supply.source` (`car`, `usb`, `unknown`, `bench`, `not_indicated`), `supply.batteryValid`, `uncertainAfterRestart` and `lte`. Older firmware leaves them out; the server then answers `null` (or `false` for `uncertainAfterRestart`). API version 1.2.0; `cancelled` came with 1.3.0.
 
-A separate HTTP 409 `delivery_busy` error means another HTTP delivery is still in flight and this new request was **not sent**. Wait for the result, then explicitly request Off if needed. Off can preempt a running heater sequence once the earlier HTTP delivery has finished. New On requests are rate limited to one per three seconds; Off is not subject to that interval.
+A separate HTTP 409 `delivery_busy` error means another HTTP delivery is still in flight and this new request was **not sent**. Wait for the result, then explicitly request Off if needed. In relay mode an Off does not have to wait for an On that the board has not collected: the On is withdrawn (`reason: cancelled`) and only the Off goes out. An On the board already has cannot be withdrawn, and an Off then gets `delivery_busy`. Off can preempt a running heater sequence once the earlier HTTP delivery has finished. New On requests are rate limited to one per three seconds; Off is not subject to that interval.
 
 The server sends no commands on startup/reconnect, has no offline command queue and does not retry board commands. It reserves each command in an owner-only, durable local ledger before contacting Leafy. At 10,000 recorded IDs it fails closed; archive/reset only while stopped, with all old clients retired and the app token rotated. Do not delete history as routine troubleshooting.
 

@@ -22,7 +22,7 @@ struct EndSimulation {};
 struct Input { uint64_t at; Request request; };
 struct Voltage { uint64_t at; int mv; bool ok = true; };  // ok = false: the conversion failed.
 struct Sent { uint64_t at; leaf::Frame frame; };
-static uint64_t clock_ms, end_ms, failed_wake_at, failed_climate_from = UINT64_MAX;
+static uint64_t clock_ms, end_ms, failed_wake_at, failed_climate_from = UINT64_MAX, failed_climate_at = UINT64_MAX;
 static int requests;
 static std::atomic<bool> busy, heat_requested, battery_ok, battery_valid, supply_critical, restart_uncertain;
 static std::atomic<int> vpwr_mv, last_error, auto_off_seconds;
@@ -31,7 +31,9 @@ static leaf::Source source; static bool indicated;
 static const char* supply_block() { return leaf::on_block(source, indicated, false); }
 static void supply_sample() {}
 static bool supply_fast() { return false; }
-static bool flash_mark; static int flash_error; static unsigned readings;
+static bool source_agrees;                        // Rev H: the newest reading of the source says the same as the filtered one.
+[[maybe_unused]] static bool supply_agrees() { return source_agrees; }
+static bool flash_mark; static int flash_error; static unsigned readings; static uint64_t flash_ms;
 struct MarkWrite { uint64_t at; bool set; size_t frames_before; };
 static std::vector<MarkWrite> mark_writes;
 static std::vector<Input> inputs;
@@ -40,7 +42,7 @@ static std::vector<Sent> sent;
 static uint64_t now_ms() { return clock_ms; }
 static bool can_send(const leaf::Frame& frame) {
     sent.push_back({clock_ms, frame});
-    if (frame.id == 0x56e && clock_ms >= failed_climate_from) return false;
+    if (frame.id == 0x56e && (clock_ms >= failed_climate_from || clock_ms == failed_climate_at)) return false;
     return !(clock_ms == failed_wake_at && frame.id == 0x679);
 }
 static void can_stop() {}
@@ -51,6 +53,7 @@ static leaf::Reading read_vpwr() {
 }
 static bool heat_mark_read() { return flash_mark; }
 static int heat_mark_write(bool set) {
+    clock_ms += flash_ms;                         // The write takes time, and the supply can fall meanwhile.
     if (flash_error) return flash_error;
     flash_mark = set; mark_writes.push_back({clock_ms, set, sent.size()}); return 0;
 }
@@ -79,7 +82,10 @@ static void run(std::vector<Voltage> voltage, std::vector<Input> input,
     if (!restart) flash_mark = false;
     try { control_task(nullptr); } catch (const EndSimulation&) {}
 }
-static void defaults() { can_write = true; shutdown_vpwr = 0; source = leaf::Source::Unknown; indicated = false; flash_error = 0; flash_mark = false; }
+static void defaults() { can_write = true; shutdown_vpwr = 0; source = leaf::Source::Unknown; indicated = false; source_agrees = true; flash_error = 0; flash_ms = 0; flash_mark = false; failed_climate_at = UINT64_MAX; }
+static int wake_count(uint64_t begin, uint64_t end) {
+    int count = 0; for (const auto& s : sent) if (s.at >= begin && s.at < end && s.frame.id == 0x679) ++count; return count;
+}
 static uint64_t first_frame(uint32_t id, uint8_t byte = 0) {
     for (const auto& s : sent) if (s.frame.id == id && (id != 0x56e || s.frame.data[0] == byte)) return s.at;
     return UINT64_MAX;
@@ -136,11 +142,11 @@ int main() {
         run({{0,12600},{1000,12100},{2000,12300},{3000,12100}},
             {{20,{true,1020}}, {2100,{true,3100}}}, 15000);
         CHECK(climate_count(0x56, 0, 11000) == 0);
-        CHECK(climate_count(0x56, 11000, 13500) == 24);
+        CHECK(climate_count(0x56, 11000, 13620) == 24);
         CHECK(!heat_requested);
     });
     test("failed low-battery Off is attempted once per low-voltage episode", [] {
-        run({{0,12600},{5000,12100}}, {{20,{true,1020}}}, 40000, 15000);
+        run({{0,12600},{5000,12100}}, {{20,{true,1020}}}, 40000, 15020);
         int wakes = 0;
         for (const auto& s : sent) if (s.at >= 15000 && s.frame.id == 0x679) ++wakes;
         CHECK(wakes == 1);
@@ -237,7 +243,7 @@ int main() {
     });
     test("the 12 V input is read ten times a second while a heat request stands, once a second when parked", [] {
         run({{0, 12600}}, {}, 10000); CHECK(readings >= 10 && readings <= 11);
-        run({{0, 12600}}, {{20, {true, 1020}}}, 10000); CHECK(readings >= 90 && readings <= 92);
+        run({{0, 12600}}, {{20, {true, 1020}}}, 10000); CHECK(readings >= 99 && readings <= 102);
     });
     test("the heat mark is in flash before the first frame of an On and gone after a complete Off", [] {
         run({{0, 12600}}, {{20, {true, 1020}}, {6000, {false, 0}}}, 10000);
@@ -310,6 +316,69 @@ int main() {
         run({{0, 12900}}, {{1000, {true, 2000}}}, 6000, UINT64_MAX, true);
         CHECK(climate_count(0x4e, 1000, 6000) == 24); CHECK(climate_count(0x56, 0, 6000) == 0);
         CHECK(!restart_uncertain); CHECK(flash_mark); CHECK(heat_requested); CHECK(auto_off_seconds > 890);
+    });
+    // --- H.6 review 2, finding 01.
+    test("the owed restart Off survives a manual Off that fails while the 12 V reading turns valid", [] {
+        flash_mark = true; failed_climate_at = 1300;           // The fifth frame of the manual Off.
+        run({{0, 0, false}, {1000, 12900}}, {{800, {false, 0}}}, 3000, UINT64_MAX, true);
+        CHECK(flash_mark); CHECK(restart_uncertain);           // Not settled: the warning stands.
+        flash_mark = true;
+        run({{0, 0, false}, {1000, 12900}}, {{800, {false, 0}}}, 30000, UINT64_MAX, true);
+        CHECK(climate_count(0x56, 1320, 30000) == 24); CHECK(wake_count(1320, 30000) == 1);
+        CHECK(!flash_mark); CHECK(!restart_uncertain); CHECK(!heat_requested);
+    });
+    test("the owed restart Off is never lost, whenever the reading turns valid", [] {
+        for (uint64_t valid = 100; valid <= 4100; valid += 100) {
+            flash_mark = true; failed_climate_at = 1300;
+            run({{0, 0, false}, {valid, 12900}}, {{800, {false, 0}}}, 30000, UINT64_MAX, true);
+            CHECK(climate_count(0x56, 1320, 30000) == 24); CHECK(!restart_uncertain);
+        }
+    });
+    // --- Finding 02.
+    test("On is decided on a reading taken now, not on one up to a second old", [] {
+        shutdown_vpwr = 11.95f;
+        run({{0, 12600}, {400, 11500}}, {{600, {true, 1600}}}, 5000);
+        CHECK(last_request_outcome == REQUEST_REFUSED); CHECK(sent.empty()); CHECK(mark_writes.empty()); CHECK(!heat_requested);
+    });
+    test("a supply that falls during the flash write stops the On before its first frame", [] {
+        flash_ms = 40;
+        run({{0, 12600}, {620, 11500}}, {{600, {true, 1600}}}, 5000);
+        CHECK(last_request_outcome == REQUEST_REFUSED); CHECK(sent.empty()); CHECK(!heat_requested);
+        CHECK(!flash_mark); CHECK(!restart_uncertain);         // The mark goes again: nothing was sent.
+    });
+    test("an On that expires during the flash write is not sent either", [] {
+        flash_ms = 100;
+        run({{0, 12600}}, {{600, {true, 640}}}, 5000);
+        CHECK(last_request_outcome == REQUEST_EXPIRED); CHECK(sent.empty()); CHECK(!heat_requested); CHECK(!flash_mark);
+    });
+    test("fast sampling starts with the On itself", [] {
+        shutdown_vpwr = 11.95f;
+        run({{0, 12600}, {700, 11500}}, {{600, {true, 1600}}}, 5000);
+        CHECK(last_request_outcome == REQUEST_STARTED);
+        CHECK(wake_count(620, 921) == 1);                      // Third low reading at 900 ms at the latest.
+        CHECK(!heat_requested);
+    });
+    test("Rev H: On is refused while the newest source reading disagrees with the filtered one; Off is not", [] {
+        indicated = true; source = leaf::Source::Car; source_agrees = false;
+        run({{0, 13800}}, {{20, {true, 1020}}}, 3000); CHECK(last_request_outcome == REQUEST_REFUSED); CHECK(sent.empty());
+        run({{0, 13800}}, {{20, {false, 0}}}, 4000);   CHECK(climate_count(0x56, 0, 4000) == 24);
+    });
+    // --- Finding 04.
+    test("a running Off that fails leaves the low-voltage trigger and the timer their own attempt", [] {
+        failed_climate_at = 15200;                             // Off at 13200, the trigger is due at 15020.
+        run({{0, 12600}, {5000, 12100}}, {{20, {true, 1020}}, {13200, {false, 0}}}, 40000);
+        CHECK(wake_count(13220, 40000) == 1); CHECK(climate_count(0x56, 15220, 40000) == 24); CHECK(!heat_requested);
+        failed_climate_at = 900120;                            // Off at 898020, the timer is due at 900020.
+        run({{0, 12600}}, {{20, {true, 1020}}, {898020, {false, 0}}}, 910000);
+        CHECK(wake_count(898040, 910000) == 1); CHECK(climate_count(0x56, 900140, 910000) == 24); CHECK(!heat_requested);
+    });
+    test("the timer and the low-voltage trigger leave a running Off to finish: 24 frames, one wake", [] {
+        run({{0, 12600}}, {{20, {true, 1020}}, {898020, {false, 0}}}, 910000);
+        CHECK(climate_count(0x56, 0, 910000) == 24); CHECK(wake_count(1000, 910000) == 1); CHECK(!heat_requested);
+        run({{0, 12600}, {5000, 12100}}, {{20, {true, 1020}}, {13200, {false, 0}}}, 30000);
+        CHECK(climate_count(0x56, 0, 30000) == 24); CHECK(wake_count(1000, 30000) == 1); CHECK(!heat_requested); CHECK(!flash_mark);
+        run({{0, 12600}}, {{20, {false, 0}}, {1020, {false, 0}}}, 10000);   // Two taps.
+        CHECK(climate_count(0x56, 0, 10000) == 24); CHECK(last_request_outcome == REQUEST_STARTED);
     });
     std::cout << count << " tests, " << failures << " failures\n";
     return failures ? 1 : 0;

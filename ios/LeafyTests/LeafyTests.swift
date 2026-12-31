@@ -20,19 +20,23 @@ final class FakeAPI: LeafyAPI {
     var ids: [UUID] = []
     var commands: [LeafyClient.Command] = []
     var rejectReason: String?
+    var failure: Error?
     var onSend: (() -> Void)?
     /// The current server's shape: it says how old the board's report is and when it goes stale.
     var sample = FakeAPI.status()
     static func status(requested: Bool = false, busy: Bool = false, error: Int = 0, age: Double? = 0, staleAfter: Double? = 45,
-                       autoOff: Int? = nil, observedAt: String = "2026-11-16T12:00:00Z", writable: Bool = true, actual: String = "unknown") -> LeafyClient.Status {
+                       autoOff: Int? = nil, observedAt: String = "2026-11-16T12:00:00Z", writable: Bool = true, actual: String = "unknown",
+                       restarted: Bool? = nil) -> LeafyClient.Status {
         .init(apiVersion: 1, deviceReachable: true, observedAt: observedAt, observedAgeSeconds: age, staleAfterSeconds: staleAfter,
               protectedSupplyVolts: 13.7, canWriteEnabled: writable, requestBusy: busy, lastCommandError: error,
               heater: .init(requested: requested, actualState: actual, autoOffSeconds: autoOff),
-              tractionBattery: .init(socPercent: 92.5, ageSeconds: 26, availability: "fresh", source: "ev_can_0x55b_bms"))
+              tractionBattery: .init(socPercent: 92.5, ageSeconds: 26, availability: "fresh", source: "ev_can_0x55b_bms"),
+              uncertainAfterRestart: restarted)
     }
     func status() async throws -> LeafyClient.Status { gets += 1; if offline { throw URLError(.notConnectedToInternet) }; return sample }
     func send(_ command: LeafyClient.Command, id: UUID) async throws -> LeafyClient.CommandResult {
         posts += 1; ids.append(id); commands.append(command); onSend?()
+        if let failure { throw failure }
         if unknown { throw LeafyClient.Failure.deliveryUnknown(id) }
         if let rejectReason { return .init(commandId: id.uuidString.lowercased(), action: command.action.rawValue, outcome: "rejected", actualHeaterState: "unknown", createdAt: command.issuedAt, message: "Nothing was sent", reason: rejectReason) }
         if notConnected { return .init(commandId: id.uuidString.lowercased(), action: command.action.rawValue, outcome: "rejected", actualHeaterState: "unknown", createdAt: command.issuedAt, message: "Leafy is not connected", reason: "device_not_connected") }
@@ -248,6 +252,37 @@ extension LeafyClient.Status {
         XCTAssertTrue(model.uncertainty?.title.contains("slått av") == true)
         XCTAssertTrue(model.canHeatOff)
     }
+    /// H.6 review 2, finding 08: the board restarted while heat was requested.
+    func testRestartUncertaintyIsShownWithAndWithoutARequest() async {
+        let api = FakeAPI(); api.sample = FakeAPI.status(restarted: true)
+        let model = await connected(api)
+        XCTAssertEqual(model.phase, .uncertain(endsAt: nil), "no request stands, but the heater may be running")
+        XCTAssertTrue(model.uncertainty?.detail.contains("startet på nytt") == true)
+        XCTAssertTrue(model.canHeatOff); XCTAssertTrue(model.canHeatOn, "a new On is one of the two ways out")
+        api.sample = FakeAPI.status(requested: true, autoOff: 3, restarted: true); await model.refresh()
+        guard case .uncertain = model.phase else { return XCTFail("the countdown to the board's own Off is not a normal request: \(model.phase)") }
+        api.onSend = { api.sample = FakeAPI.status(restarted: false) }
+        await model.send(.off)
+        XCTAssertEqual(api.commands.last?.action, .off); XCTAssertEqual(model.phase, .idle)
+        let now = Date()
+        XCTAssertEqual(LeafySnapshot(status: FakeAPI.status(restarted: true), record: nil, now: now).heatUncertain, true)
+        XCTAssertEqual(LeafySnapshot(status: FakeAPI.status(restarted: false), record: nil, now: now).heatUncertain, false)
+        XCTAssertEqual(LeafySnapshot(status: FakeAPI.status(), record: nil, now: now).heatUncertain, false)
+    }
+    /// Finding 03: a refusal because another command was on its way is not the car refusing.
+    func testBusyDeliveryAndAWithdrawnOnHaveTheirOwnText() async {
+        let api = FakeAPI(); api.sample = FakeAPI.status(requested: true, autoOff: 600)
+        let model = await connected(api)
+        api.failure = LeafyClient.Failure.deliveryBusy; await model.send(.off)
+        XCTAssertEqual(model.phase, .failed); XCTAssertEqual(model.latestCommand?.reason, "delivery_busy")
+        XCTAssertEqual(model.failure?.title, "En annen forespørsel var på vei")
+        XCTAssertTrue(model.failure?.detail.contains("Stopp varme") == true)
+        XCTAssertFalse(model.latestCommand?.message.contains("12 V") == true)
+        let other = FakeAPI(); let second = await connected(other)
+        other.rejectReason = "cancelled"; await second.send(.on)
+        XCTAssertEqual(second.phase, .idle, "the user asked for Off: nothing has failed")
+        XCTAssertNil(second.latestCommand?.shortFailure)
+    }
     func testExtendingNeedsADeliberateRequestAndAServerThatKnowsIt() async throws {
         let api = FakeAPI(); api.sample = FakeAPI.status(requested: true, autoOff: 300)
         let model = await connected(api)
@@ -338,9 +373,10 @@ extension LeafyClient.Status {
         let status = try JSONDecoder().decode(LeafyClient.Status.self, from: Data(old.utf8))
         XCTAssertNil(status.observedAgeSeconds); XCTAssertNil(status.staleAfterSeconds); XCTAssertNil(status.heater.autoOffSeconds)
         XCTAssertNotNil(status.observedDate(receivedAt: Date()), "the server's timestamp has fractional seconds")
-        let new = #"{"apiVersion":1,"deviceReachable":true,"observedAt":"2026-12-12T12:00:00.000Z","observedAgeSeconds":3.2,"staleAfterSeconds":45,"protectedSupplyVolts":13.7,"canWriteEnabled":true,"requestBusy":false,"lastCommandError":0,"heater":{"requested":true,"actualState":"unknown","autoOffSeconds":871},"tractionBattery":{"socPercent":null,"ageSeconds":null,"availability":"unavailable","source":null}}"#
+        let new = #"{"apiVersion":1,"deviceReachable":true,"observedAt":"2026-12-12T12:00:00.000Z","observedAgeSeconds":3.2,"staleAfterSeconds":45,"protectedSupplyVolts":13.7,"canWriteEnabled":true,"requestBusy":false,"lastCommandError":0,"uncertainAfterRestart":true,"supply":{"source":"usb","batteryValid":false},"heater":{"requested":true,"actualState":"unknown","autoOffSeconds":871},"tractionBattery":{"socPercent":null,"ageSeconds":null,"availability":"unavailable","source":null}}"#
         let current = try JSONDecoder().decode(LeafyClient.Status.self, from: Data(new.utf8))
         XCTAssertEqual(current.observedAgeSeconds, 3.2); XCTAssertEqual(current.staleAfterSeconds, 45); XCTAssertEqual(current.heater.autoOffSeconds, 871)
+        XCTAssertEqual(current.uncertainAfterRestart, true); XCTAssertNil(status.uncertainAfterRestart)
         let stored = #"{"socPercent":92.5,"supplyVolts":13.7,"heatRequested":true,"canControl":true,"updatedAt":0}"#
         let snapshot = try JSONDecoder().decode(LeafySnapshot.self, from: Data(stored.utf8))
         XCTAssertNil(snapshot.heatUncertain); XCTAssertTrue(snapshot.heatRequested)

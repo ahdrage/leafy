@@ -17,9 +17,12 @@ function fixture(t,timers={}){
  const relay=createRelay({now:()=>now,pollHoldMs:300,deliverMs:150,resultMs:150,staleMs:45000,...timers});
  const app=createApp({token,deviceKey,statePath:join(dir,'commands.json'),relay,now:()=>now});
  const asApp=(method,path,body,headers={})=>app.dispatch({method,path,body,headers:{authorization:'Bearer '+token,...headers}});
- const asBoard=(method,path,body)=>app.dispatch({method,path,body,headers:{authorization:'Bearer '+deviceKey}});
+ // Every report a real board builds has a new uptime. resend() is the board sending the same bytes once more.
+ let uptimeMs=1000;const fresh=s=>s?.schemaVersion===1?{...s,uptimeMs:++uptimeMs}:s;
+ const resend=(method,path,body)=>app.dispatch({method,path,body,headers:{authorization:'Bearer '+deviceKey}});
+ const asBoard=(method,path,body)=>resend(method,path,body?.device?{...body,device:fresh(body.device)}:fresh(body));
  const command=(action='on',id=randomUUID())=>asApp('POST','/v1/heater/commands',{action,issuedAt:new Date(now).toISOString()},{'idempotency-key':id});
- return {app,asApp,asBoard,command,advance:ms=>now+=ms,now:()=>now};
+ return {app,asApp,asBoard,resend,command,advance:ms=>now+=ms,now:()=>now};
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -263,6 +266,63 @@ test('a command still reaches a board on a short busy poll',async t=>{
  const id=randomUUID();const sent=f.command('off',id);
  assert.equal((await poll).body.command.id,id,'Off is delivered while the On sequence runs');
  await f.asBoard('POST',`/v1/device/commands/${id}/result`,{status:202,message:'ok'});await sent;
+});
+
+// ---- H.6 review 2, finding 03: Off withdraws an On that the board has not collected.
+
+test('Off withdraws an On still waiting for the board: the board gets only the Off',async t=>{
+ const f=fixture(t,{deliverMs:4000,resultMs:1000});
+ const onId=randomUUID(),offId=randomUUID();
+ const on=f.command('on',onId);await pause(10);
+ const off=f.command('off',offId);
+ const stopped=await on;
+ assert.equal(stopped.status,409);assert.equal(stopped.body.outcome,'rejected');assert.equal(stopped.body.reason,'cancelled');
+ const poll=await f.asBoard('POST','/v1/device/poll',status);
+ assert.equal(poll.body.command?.action,'off');assert.equal(poll.body.command.id,offId);
+ await f.asBoard('POST',`/v1/device/commands/${offId}/result`,{status:202,message:'ok'});
+ assert.equal((await off).body.outcome,'accepted');
+ assert.equal((await f.asBoard('POST','/v1/device/poll',status)).body.command,null,'the On is never delivered later');
+ assert.equal((await f.asApp('GET','/v1/commands/'+onId)).body.reason,'cancelled');
+});
+
+test('an On the board already has is not withdrawn: Off is refused as busy, and goes out afterwards',async t=>{
+ const f=fixture(t,{resultMs:1000});
+ const poll=f.asBoard('POST','/v1/device/poll',status);
+ const onId=randomUUID();const on=f.command('on',onId);await poll;
+ const busy=await f.command('off');
+ assert.equal(busy.status,409);assert.equal(busy.body.error,'delivery_busy');
+ await f.asBoard('POST',`/v1/device/commands/${onId}/result`,{status:202,message:'ok'});assert.equal((await on).body.outcome,'accepted');
+ const next=f.asBoard('POST','/v1/device/poll',status);const offId=randomUUID();const off=f.command('off',offId);
+ assert.equal((await next).body.command.action,'off');
+ await f.asBoard('POST',`/v1/device/commands/${offId}/result`,{status:202,message:'ok'});await off;
+});
+
+test('only a valid Off withdraws, and never another Off; two Offs at once deliver one',async t=>{
+ const f=fixture(t,{deliverMs:4000,resultMs:1000});
+ const onId=randomUUID();const on=f.command('on',onId);await pause(10);
+ const old=await f.asApp('POST','/v1/heater/commands',{action:'off',issuedAt:new Date(f.now()-60000).toISOString()},{'idempotency-key':randomUUID()});
+ assert.equal(old.status,400);
+ assert.equal((await f.command('on')).body.error,'delivery_busy','a second On does not withdraw the first');
+ const first=randomUUID();const off=f.command('off',first);const second=await f.command('off');
+ assert.equal(second.body.error,'delivery_busy');
+ assert.equal((await on).body.reason,'cancelled');
+ assert.equal((await f.asBoard('POST','/v1/device/poll',status)).body.command.id,first);
+ await f.asBoard('POST',`/v1/device/commands/${first}/result`,{status:202,message:'ok'});
+ assert.equal((await off).body.outcome,'accepted');
+});
+
+// ---- Finding 09: the same report sent twice is one observation.
+
+test('a report sent again keeps its age and countdown, and is answered soon so that a new one follows',async t=>{
+ const f=fixture(t,{pollHoldMs:400,busyHoldMs:40});
+ const report={...status,uptimeMs:77,heatRequested:true,autoOffSeconds:600};
+ const first=f.resend('POST','/v1/device/poll',report);f.advance(40000);
+ const started=Date.now();const again=f.resend('POST','/v1/device/poll',report);
+ const seen=(await f.asApp('GET','/v1/status')).body;
+ assert.equal(seen.observedAgeSeconds,40);assert.equal(seen.heater.autoOffSeconds,560);assert.equal(seen.tractionBattery.ageSeconds,41);
+ await first;await again;assert.ok(Date.now()-started<300,'no full hold on an old report');
+ await f.resend('POST','/v1/device/poll',{...report,uptimeMs:40077,autoOffSeconds:560});
+ assert.equal((await f.asApp('GET','/v1/status')).body.observedAgeSeconds,0);
 });
 
 // ---- The documented shapes: openapi.json forbids fields it does not list, so the replies must stay inside it.

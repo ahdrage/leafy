@@ -3,6 +3,7 @@
 // module behaves.
 #include "modem.hpp"
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -15,6 +16,8 @@ struct Bench {
     bool rail = true, key = false, on = false, data_mode = false, sim = true, answers = true, connects = true;
     bool sense_works = true, turns_off = true;
     int polls_until_registered = 2;
+    // Answers that take their time, by command; overlaps counts commands sent while one was outstanding.
+    std::map<std::string, uint64_t> slow; std::vector<std::pair<uint64_t, std::string>> late; int overlaps = 0;
     uint64_t key_since = 0, sense_on_at = 0, ready_at = 0, off_at = 0, last_send = 0;
     // The stand-in PPP stack.
     bool ppp_open = false, ppp_up = false; uint64_t ppp_up_at = 0, ppp_closed_at = 0; bool link_comes_up = true;
@@ -44,13 +47,23 @@ struct Bench {
             const uint64_t silence = now - last_send; last_send = now;
             if (!rail || !on || now < ready_at || !answers) return;
             const std::string t = text;
+            if (!late.empty() && !data_mode) ++overlaps;
+            const size_t before = lines.size();
+            struct Delay {                                    // Moves this command's answer to later when it is a slow one.
+                Bench& b; const std::string& t; size_t before;
+                ~Delay() {
+                    const auto s = b.slow.find(t); if (s == b.slow.end()) return;
+                    for (size_t i = before; i < b.lines.size(); i++) b.late.push_back({b.now + s->second, b.lines[i]});
+                    b.lines.resize(before);
+                }
+            } delay{*this, t, before};
             if (data_mode) { if (t == "+++" && silence >= 1000) { data_mode = false; escaped_at = now; lines.push_back("OK"); } return; }
             if (t == "AT\r" || t == "ATE0\r" || t == "ATH\r" || t.rfind("AT+CGDCONT=", 0) == 0) lines.push_back("OK");
             else if (t == "AT+CPIN?\r") { if (sim) { lines.push_back("+CPIN: READY"); lines.push_back("OK"); } else lines.push_back("+CME ERROR: 10"); }
             else if (t == "AT+CEREG?\r") {
                 lines.push_back(polls_until_registered > 0 ? "+CEREG: 0,2" : "+CEREG: 0,1"); lines.push_back("OK");
                 if (polls_until_registered > 0) --polls_until_registered;
-            } else if (t == "ATD*99#\r") { if (connects) { data_mode = true; lines.push_back("CONNECT 115200"); } else lines.push_back("NO CARRIER"); }
+            } else if (t == "ATD*99#\r") { if (connects) { data_mode = !slow.count(t); lines.push_back("CONNECT 115200"); } else lines.push_back("NO CARRIER"); }
         };
         p.data = [this](bool up) {
             log.push_back({now, up ? "ppp start" : "ppp close"});
@@ -67,6 +80,11 @@ struct Bench {
         if (off_at && now >= off_at) { on = false; data_mode = false; off_at = 0; }
         if (ppp_open && ppp_up_at && now >= ppp_up_at && !ppp_up && on && data_mode) { ppp_up = true; ppp_up_at = 0; modem.link(true); }
         if (ppp_open && ppp_closed_at && now >= ppp_closed_at) { ppp_open = false; ppp_closed_at = 0; if (ppp_up) { ppp_up = false; modem.link(false); } }
+        for (size_t i = 0; i < late.size();) {
+            if (now < late[i].first) { ++i; continue; }
+            if (late[i].second.rfind("CONNECT", 0) == 0) data_mode = true;
+            lines.push_back(late[i].second); late.erase(late.begin() + static_cast<long>(i));
+        }
         std::vector<std::string> pending; pending.swap(lines);
         for (const auto& l : pending) modem.line(l.c_str());
         modem.tick(now, sense());
@@ -169,8 +187,8 @@ int main() {
             CHECK(b.log[k].at - b.log[k - 1].at >= 3000);
         }
         CHECK(b.modem.off_validated());
-        // PIN queries per hour stay bounded by the growing pause (20 s of polling per attempt, 5 min apart at most).
-        CHECK(b.count("send AT+CPIN?\r", 2 * 3600000, 3 * 3600000) < 150);
+        // PIN queries per hour stay bounded by the growing pause (30 s of polling every 2 s per attempt, then 5 min: 11 x 15).
+        CHECK(b.count("send AT+CPIN?\r", 2 * 3600000, 3 * 3600000) <= 165);
     });
     test("no network: gives up after the registration window and backs off", [] {
         Bench b; b.polls_until_registered = 1000000; b.modem.allow(true);
@@ -233,6 +251,60 @@ int main() {
         for (int i = 0; i < 6; i++) { b.modem.allow(false); b.run(30000); b.modem.allow(true); b.run(60000); }
         CHECK(b.count("rail on") == 4);                         // The limit holds for deliberate cycles too.
         CHECK(b.modem.state() == M::Down);
+    });
+    // --- H.6 review 2, finding 05.
+    test("blind and not allowed: a modem that is running is asked, then switched off with a pulse before the cut", [] {
+        for (const bool in_call : {false, true}) {
+            Bench b; b.sense_works = false; b.on = true; b.data_mode = in_call;
+            CHECK(b.run_until(M::Down, 60000));
+            CHECK(b.count("key down") == 1); CHECK(b.when("key up") - b.when("key down") >= 3000);
+            CHECK(b.when("rail off") > b.when("key up")); CHECK(!b.modem.off_validated());
+            CHECK(b.count("send ATD*99#\r") == 0 && b.count("send ATE0\r") == 0);
+            const size_t entries = b.log.size(); b.run(600000); CHECK(b.log.size() == entries);
+        }
+    });
+    test("blind and not allowed: a modem that is off never gets a pulse, which would start it", [] {
+        Bench b; b.sense_works = false;
+        CHECK(b.run_until(M::Down, 60000));
+        CHECK(b.count("key down") == 0); CHECK(b.count("rail off") == 1); CHECK(b.when("rail off") < 12000);
+        b.modem.allow(true); CHECK(b.run_until(M::Online, 90000)); // Permission afterwards starts it normally.
+    });
+    test("blind and the supply about to go: no time to ask, the rail is cut at once; the same when it happens while asking", [] {
+        Bench b; b.sense_works = false; b.on = true; b.modem.allow(false, true); b.run(100);
+        CHECK(b.count("rail off") == 1); CHECK(b.count("send AT\r") == 0); CHECK(b.count("key down") == 0);
+        Bench c; c.sense_works = false; c.on = true; c.answers = false; c.run(2000);
+        CHECK(c.count("send AT\r") > 0 && c.count("rail off") == 0);
+        c.modem.allow(false, true); c.run(100); CHECK(c.count("rail off") == 1);
+    });
+    test("the reading comes back while the modem is being asked: it decides", [] {
+        for (const bool on : {true, false}) {
+            Bench b; b.sense_works = false; b.on = on; b.answers = false; b.run(1500); CHECK(b.count("rail off") == 0);
+            b.sense_works = true; CHECK(b.run_until(M::Down, 30000));
+            CHECK(b.count("key down") == (on ? 1 : 0)); CHECK(b.modem.off_validated());
+        }
+    });
+    // --- Finding 06.
+    test("CONNECT after 35 s is inside the module's 50 s and goes online at the first dial", [] {
+        Bench b; b.slow["ATD*99#\r"] = 35000; b.modem.allow(true);
+        CHECK(b.run_until(M::Online, 90000));
+        CHECK(b.count("send ATD*99#\r") == 1); CHECK(b.modem.fails() == 0);
+    });
+    test("a dial that is never answered is given up after the module's own limit, and the sequence recovers", [] {
+        Bench b; b.slow["ATD*99#\r"] = 70000; b.modem.allow(true);
+        CHECK(b.run_until(M::Dial, 60000)); const uint64_t dialled = b.now;
+        CHECK(b.run_until(M::Closing, 60000)); CHECK(b.now - dialled >= 50000); CHECK(std::string(b.modem.fault()) == "dial");
+        b.slow.clear(); CHECK(b.run_until(M::Online, 90000));
+    });
+    test("no command is sent while the one before may still be answered", [] {
+        Bench b; b.modem.allow(true);
+        for (const char* c : {"ATE0\r", "AT+CGDCONT=1,\"IP\",\"internet\"\r", "AT+CPIN?\r", "AT+CEREG?\r"}) b.slow[c] = 5000;
+        CHECK(b.run_until(M::Online, 120000));
+        CHECK(b.overlaps == 0); CHECK(b.count("send ATE0\r") == 1); CHECK(b.modem.fails() == 0);
+    });
+    test("hanging up the old call may take ten seconds: ATH goes out once and nothing overtakes it", [] {
+        Bench b; b.on = true; b.data_mode = true; b.polls_until_registered = 0; b.slow["ATH\r"] = 10000; b.modem.allow(true);
+        CHECK(b.run_until(M::Online, 90000));
+        CHECK(b.count("send ATH\r") == 1); CHECK(b.overlaps == 0);
     });
     std::cout << count << " tests, " << failures << " failures\n";
     return failures ? 1 : 0;

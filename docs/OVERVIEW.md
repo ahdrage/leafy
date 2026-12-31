@@ -1,5 +1,7 @@
 # How Leafy works
 
+**This page describes the Wi-Fi version (Rev G.5).** The [4G version](../4g/README.md) sends the same CAN messages, but is reached over mobile data through a server.
+
 **Status on 16 November 2026:** plugged-in climate On/Off and owner-reported unplugged On have succeeded. The latest firmware displays both dashboard and BMS battery percentages received from the car. See [today’s results](WEBSITE-BATTERY-2026-11-16.md); unplugged Off and heater regression on the latest image remain to be recorded.
 
 A browser on the home network sends an authenticated On/Off request to the ESP32-C3. The firmware sends the appropriate CAN sequence through the specified Nissan cable. The car must be within usable 2.4 GHz Wi-Fi range.

@@ -67,7 +67,8 @@ export function createApp({token,deviceKey,deviceURL,statePath,fetchImpl=fetch,n
   if(r.body.outcome==='pending'){r.status=502;r.body.outcome='unknown';r.body.message='Server restarted during delivery. Check the car; this command will not be resent.';}
  }
  if(Object.keys(records).length)save(statePath,records);
- let lastOn=-Infinity, deliveryBusy=false;
+ let lastOn=-Infinity;
+ let delivery=null; // {done}: the one command on its way to the board. done resolves when its result is recorded.
  async function board(path,method='GET',extra={},timeoutMs=3500){
   const signal=AbortSignal.timeout(Math.max(1,Math.min(3500,timeoutMs)));
   const response=await fetchImpl(url.origin+path,{method,headers:{'X-Leaf-Key':deviceKey,...extra},redirect:'error',signal});
@@ -91,9 +92,13 @@ export function createApp({token,deviceKey,deviceURL,statePath,fetchImpl=fetch,n
   const id=typeof rawID==='string'?rawID.toLowerCase():null;
   if(!uuid.test(id??'')||!body||Array.isArray(body)||!['on','off'].includes(body.action)||Object.keys(body).some(k=>!['action','issuedAt','extend'].includes(k))||(body.extend!==undefined&&typeof body.extend!=='boolean'))return error(400,'invalid_command','Use a UUID Idempotency-Key and JSON action (on/off), issuedAt, optional extend (true/false).');
   if(records[id])return records[id].body.action===body.action?records[id]:error(409,'idempotency_conflict','That ID belongs to a different action.');
-  if(deliveryBusy)return error(409,'delivery_busy','Another request is still being delivered. No command sent. Wait for its result, then explicitly request Off if needed.');
+  // Off does not wait behind an On that the board has not collected yet: that On is withdrawn instead.
+  const overtakes=body.action==='off'&&relay?.onWaiting()===true;
+  if(delivery&&!overtakes)return error(409,'delivery_busy','Another request is still being delivered. No command sent. Wait for its result, then explicitly request Off if needed.');
   const issued=typeof body.issuedAt==='string'?Date.parse(body.issuedAt):NaN;
   if(!Number.isFinite(issued)||now()-issued>ON_MAX_AGE_MS||issued-now()>5000)return error(400,'expired_command','Command must be issued now. Check your phone clock; offline commands are not queued.');
+  // First of all, before anything below can fail: from here on this On is not delivered.
+  if(overtakes)relay.withdrawOn();
   // On keeps this one deadline all the way to the board. A phone clock that runs ahead cannot lengthen it. Off never expires on the way.
   const on=body.action==='on',extend=on&&body.extend===true;
   const deadline=on?Math.min(issued,now())+ON_MAX_AGE_MS:undefined;
@@ -102,8 +107,9 @@ export function createApp({token,deviceKey,deviceURL,statePath,fetchImpl=fetch,n
   records[id]=reply(202,{commandId:id,action:body.action,outcome:'pending',actualHeaterState:'unknown',createdAt:new Date(now()).toISOString(),message:'Delivery in progress; do not create a new command to retry.'});
   // Persist before touching the vehicle; failure to persist means fail closed.
   try{save(statePath,records);}catch{delete records[id];return error(503,'storage_failed','Cannot record command safely. No command sent.');}
-  deliveryBusy=true;
+  const before=delivery;let finished;const mine=delivery={done:new Promise(resolve=>finished=resolve)};
   let response;
+  if(before)await before.done; // The withdrawn On: its own result is recorded first.
   // A second On while heat is already requested would restart Leafy's 15-minute timer. That needs a deliberate
   // `extend`, not a client acting on an old screen. Relay: judged from the board's last report. Local: the board decides.
   if(on&&!extend&&relay?.lastReport()?.heatRequested===true)response={notDelivered:true,alreadyRequested:true};
@@ -117,7 +123,8 @@ export function createApp({token,deviceKey,deviceURL,statePath,fetchImpl=fetch,n
   let reason;
   if(response?.notDelivered){
    outcome='rejected';
-   if(response.expired){code=409;reason='expired';message='The request was too old before Leafy collected it. Nothing was sent.';}
+   if(response.cancelled){code=409;reason='cancelled';message='Off was requested before Leafy collected this On. The On was withdrawn and nothing was sent to the car.';}
+   else if(response.expired){code=409;reason='expired';message='The request was too old before Leafy collected it. Nothing was sent.';}
    else if(response.alreadyRequested){code=409;reason='already_requested';message='Heat is already requested. Nothing was sent, and the timer was not restarted.';}
    else{code=503;reason='device_not_connected';message='Leafy is not connected to the server right now. Nothing was sent.';}
   }
@@ -138,7 +145,8 @@ export function createApp({token,deviceKey,deviceURL,statePath,fetchImpl=fetch,n
   try{save(statePath,records);}catch{
    records[id]=reply(502,{...records[id].body,outcome:'unknown',message:'Could not persist the result. Check the car; do not resend with a new ID.'});
   }
-  deliveryBusy=false;
+  if(delivery===mine)delivery=null;
+  finished();
   return records[id];
  }
  // Routes the board itself calls in relay mode, authenticated with the device key.

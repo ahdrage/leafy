@@ -18,6 +18,9 @@ public final class LeafyClient: @unchecked Sendable {
         public let lastCommandError: Int
         public let heater: Heater
         public let tractionBattery: Battery
+        /// Leafy restarted while heat was requested, and no Off has gone out since: the heater may be running,
+        /// also when `heater.requested` is false. Older servers and firmware do not send it.
+        public var uncertainAfterRestart: Bool? = nil
     }
     public struct Heater: Decodable, Sendable {
         public let requested: Bool
@@ -55,6 +58,7 @@ public final class LeafyClient: @unchecked Sendable {
         /// Why nothing was started. "device_not_connected": the relay had no connection to Leafy.
         /// "expired"/"no_expiry": On was too old, or its age could not be checked. "already_requested":
         /// heat was already requested and the timer was left alone. "not_started": Leafy refused it.
+        /// "cancelled": Off was requested before Leafy collected this On, which was then withdrawn.
         /// "send_failed" (outcome unknown): Leafy could not send on the CAN bus.
         public var reason: String? = nil
     }
@@ -62,6 +66,8 @@ public final class LeafyClient: @unchecked Sendable {
         case invalidServerURL
         case http(Int, String)
         case unreadableResponse
+        /// Another command was on its way to the board. This one was not sent.
+        case deliveryBusy
         // Persist this ID and query commandResult(id:). Do not create a new On.
         case deliveryUnknown(UUID)
     }
@@ -104,6 +110,7 @@ public final class LeafyClient: @unchecked Sendable {
         guard let response = response as? HTTPURLResponse else { throw Failure.unreadableResponse }
         guard (200..<300).contains(response.statusCode) else {
             let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            if body?.error == "delivery_busy" { throw Failure.deliveryBusy }
             throw Failure.http(response.statusCode, body?.message ?? body?.error ?? "Request failed")
         }
         return try JSONDecoder().decode(T.self, from: data)

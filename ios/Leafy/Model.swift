@@ -60,6 +60,7 @@ struct CommandRecord: Codable {
         switch (result.outcome, result.reason) {
         case ("accepted", _): message = "\(name) er sendt til bilen."
         case ("rejected", "already_requested"): message = "Varme var allerede forespurt. Ingenting ble sendt, og tiden ble ikke forlenget."
+        case ("rejected", "cancelled"): message = "«Start varme» ble trukket tilbake fordi du ba om «Stopp varme». Den ble ikke sendt til bilen."
         case ("rejected", "expired"), ("rejected", "no_expiry"): message = "«\(name)» ble for gammel på vei til bilen. Ingenting ble sendt."
         case ("rejected", "device_not_connected"): message = "Leafy er ikke koblet til serveren. Ingenting ble sendt."
         case ("rejected", "usb_power"): message = "Leafy går bare på USB-strøm. «Start varme» er sperret til bilen forsyner den. Ingenting ble sendt."
@@ -72,7 +73,8 @@ struct CommandRecord: Codable {
     /// One line for the widget when the command did not go through. nil when there is nothing to report.
     var shortFailure: String? {
         switch (outcome, reason) {
-        case ("accepted", _), (_, "already_requested"): return nil
+        case ("accepted", _), (_, "already_requested"), (_, "cancelled"): return nil
+        case (_, "delivery_busy"): return "En annen forespørsel var på vei"
         case (_, "device_not_connected"): return "Bilen er ikke tilkoblet"
         case (_, "expired"), (_, "no_expiry"): return "Forespørselen ble for gammel"
         case (_, "usb_power"): return "Leafy går på USB-strøm"
@@ -83,7 +85,10 @@ struct CommandRecord: Codable {
     }
     /// Records a transport failure. A 4xx means the server refused; anything else may or may not have arrived.
     mutating func fail(_ error: Error) {
-        if case let LeafyClient.Failure.http(code, _) = error, (400..<500).contains(code) {
+        if case LeafyClient.Failure.deliveryBusy = error {
+            outcome = "rejected"; reason = "delivery_busy"
+            message = "En annen forespørsel var på vei til bilen. «\(action == "on" ? "Start varme" : "Stopp varme")» ble ikke sendt. Prøv igjen."
+        } else if case let LeafyClient.Failure.http(code, _) = error, (400..<500).contains(code) {
             outcome = "rejected"; message = "Forespørselen ble avvist (\(code)). Sjekk tilkoblingen og bilen før du prøver igjen."
         } else {
             outcome = "unknown"; message = "Vet ikke om bilen fikk beskjed. Sjekk bilen. Ingenting sendes på nytt automatisk."
@@ -148,8 +153,10 @@ struct StatusReading {
     var busy: Bool { status.requestBusy && age <= Self.busyBelievedFor }
     /// Recent enough to start heat on. Off never depends on this.
     var fresh: Bool { age <= staleAfter && !(status.requestBusy && age > Self.busyBelievedFor) }
-    /// Heat is requested, but the board says its last command went wrong or its timer has run out.
+    /// Heat is requested, but the board says its last command went wrong or its timer has run out. Or the board
+    /// restarted while heat was requested: then the heater may be running with no request showing.
     var heatUncertain: Bool {
+        status.uncertainAfterRestart == true ||
         status.heater.requested && (status.lastCommandError != 0 || status.heater.autoOffSeconds == 0)
     }
     /// Only a board that reads the heater state back can confirm it. Today the state is always "unknown".
@@ -175,7 +182,8 @@ struct LeafySnapshot: Codable, Equatable {
     var updatedAt: Date
     var message: String?
     var messageAt: Date?
-    /// Heat is requested but the board reported a failed command or an elapsed timer. nil in older snapshots.
+    /// The board cannot say whether the heater is off: a failed command, an elapsed timer, or a restart while
+    /// heat was requested. Can be true without `heatRequested`. nil in older snapshots.
     var heatUncertain: Bool?
 
     init(socPercent: Double? = nil, supplyVolts: Double? = nil, heatRequested: Bool = false, heatEndsAt: Date? = nil,
@@ -206,7 +214,7 @@ enum HeatPhase: Equatable {
     case setup, loading, idle, sending(LeafyClient.Action)
     /// Leafy has asked the car for heat. Not a statement that the heater runs.
     case requested(endsAt: Date?)
-    /// Heat is requested, but the board reported a failed command or an elapsed timer. The big button is Off.
+    /// The heater may be running and the board cannot vouch for it (`heatUncertain`). The big button is Off.
     case uncertain(endsAt: Date?)
     /// The server answers, but the board's last report is too old to start heat on. Off stays available.
     case stale
@@ -333,7 +341,8 @@ protocol LeafyStore {
     private var commandFailed: Bool {
         guard let record = latestCommand, record.failed else { return false }
         // Nothing was sent and heat was already requested: the screen shows that request instead.
-        if record.reason == "already_requested" { return false }
+        // A withdrawn On is what the user asked for with Off.
+        if record.reason == "already_requested" || record.reason == "cancelled" { return false }
         if record.unresolved, let requested = status?.heater.requested { return requested != (record.action == "on") }
         return true
     }
@@ -345,10 +354,8 @@ protocol LeafyStore {
             if commandFailed { return .failed }
             if !status.canWriteEnabled { return .locked }
             if !reading.fresh { return .stale }
-            if status.heater.requested {
-                return reading.heatUncertain ? .uncertain(endsAt: heatEndsAt) : .requested(endsAt: heatEndsAt)
-            }
-            return .idle
+            if reading.heatUncertain { return .uncertain(endsAt: heatEndsAt) }
+            return status.heater.requested ? .requested(endsAt: heatEndsAt) : .idle
         }
         switch problem {
         case .notOnWiFi: return .away
@@ -392,6 +399,9 @@ protocol LeafyStore {
         if record.reason == "bench_mode" {
             return .init(title: "Start varme er sperret", detail: "Leafy er i benkmodus, og CAN er sperret. Ingenting ble sendt.")
         }
+        if record.reason == "delivery_busy" {
+            return .init(title: "En annen forespørsel var på vei", detail: "«\(record.action == "on" ? "Start varme" : "Stopp varme")» ble ikke sendt til bilen. Prøv igjen.")
+        }
         if record.reason == "send_failed" {
             return .init(title: "Leafy fikk ikke sendt til bilen", detail: "Sjekk bilen, eller prøv igjen.")
         }
@@ -400,9 +410,13 @@ protocol LeafyStore {
         }
         return .init(title: "Vet ikke om bilen fikk beskjed", detail: "Sjekk bilen, eller prøv igjen.")
     }
-    /// What to say when heat is requested but the board reported a problem.
+    /// What to say when the board cannot vouch for the heater.
     var uncertainty: FailureText? {
         guard case .uncertain = phase, let status else { return nil }
+        if status.uncertainAfterRestart == true {
+            return .init(title: "Usikkert om varmen er på",
+                         detail: "Leafy startet på nytt mens varme var forespurt. Trykk Stopp varme, eller sjekk bilen.")
+        }
         if status.heater.autoOffSeconds == 0 {
             return .init(title: "Usikkert om varmen er slått av",
                          detail: "Tiden er ute, men Leafy har ikke fått slått av. Trykk Stopp varme, eller sjekk bilen.")

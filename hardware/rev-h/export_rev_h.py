@@ -4,7 +4,8 @@
     tools/KiCAD-MCP-Server/venv/bin/python3 hardware/rev-h/export_rev_h.py [--release]
 
 Everything is first written to a new, empty staging folder: ERC + DRC reports, Gerbers + drill (zipped for
-JLCPCB), JLC BOM and CPL, pin-1 reference, schematic PDF, layer images and a 3D render. Only when every check
+JLCPCB), JLC BOM and CPL, pin-1 reference, schematic PDF, layer images and a 3D render. The finished CPL is then
+compared with JLCPCB's own footprints (verify_jlc_placement.py; needs the internet). Only when every check
 passes are the files copied to exports/. A failed check or a failed program stops the run with a non-zero
 exit code, and exports/ is left as it was.
 
@@ -225,6 +226,21 @@ def assembly(E):
     return len(groups), len(rows)
 
 
+def jlc_placement(stage):
+    """The finished CPL against JLCPCB's own footprints. checks() sees KiCad's positions only, before the
+    corrections in JLC_ROT_PART and JLC_ORIGIN_PART. Returns the result for the manifest; stops on any finding."""
+    out = stage / 'jlc-placement.json'
+    r = subprocess.run([sys.executable, str(HERE / 'verify_jlc_placement.py'), f'--json={out}', str(stage / ORDER_FILES[2])],
+                       capture_output=True, text=True)
+    print(r.stdout.strip())
+    if r.returncode or not out.exists():
+        print(r.stderr.strip()[-800:])
+        sys.exit(f'STOP: the CPL does not match JLCPCB\'s footprints, or could not be checked. Nothing was published; the files are in {stage}')
+    result = json.loads(out.read_text())
+    assert result['cpl_sha256'] == sha(stage / ORDER_FILES[2]) and result['compared'] == result['placements']
+    return dict(compared=result['compared'], flagged=len(result['flagged']), report=out.name)
+
+
 def images(E):
     import cairosvg
     views = [('top', 'F.Cu,F.SilkS,F.Mask,Edge.Cuts', False), ('bottom', 'B.Cu,B.SilkS,B.Mask,Edge.Cuts', True),
@@ -284,6 +300,7 @@ def main(release):
         sys.exit(f'STOP: {len(fail)} check(s) failed. Nothing was published; the reports are in {stage}')
     fabrication(stage)
     lines, placements = assembly(stage)
+    summary['jlc_placement'] = jlc_placement(stage)
     images(stage)
     order = {n: sha(stage / n) for n in ORDER_FILES}
     other = sorted(f for f in stage.iterdir() if f.is_file() and f.suffix in ('.csv', '.json', '.pdf') and f.name not in ORDER_FILES)
