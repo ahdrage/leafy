@@ -41,6 +41,7 @@ static int relay_post(esp_http_client_handle_t, const char*, const char* body) {
 
 int main() {
     int count = 0, failures = 0;
+    (void)ppp_driver; (void)modem_awake; // Used only outside the extracted part; GCC warns about them.
     esp_netif_t netif = 0; CHECK(ppp_post_attach(&netif, nullptr) == ESP_OK);
     auto test = [&](const char* name, auto fn) {
         ++count; clock_ms = 100000; starts = stops = routes = warnings = 0; script.clear(); posted.clear();
